@@ -1,0 +1,24 @@
+# langgraph 1.3.5, python notes/evidence/repro_9748.py
+Traceback (most recent call last):
+  File ".\notes\evidence\repro_9748.py", line 34, in <module>
+    graph.invoke({"docs": []}, config, durability=durability)
+  File ".\.venv\Lib\site-packages\langgraph\pregel\main.py", line 4078, in invoke
+    for chunk in self.stream(
+  File ".\.venv\Lib\site-packages\langgraph\pregel\main.py", line 3143, in stream
+    loop.after_tick()
+  File ".\.venv\Lib\site-packages\langgraph\pregel\_loop.py", line 766, in after_tick
+    self.updated_channels = apply_writes(
+                            ^^^^^^^^^^^^^
+  File ".\.venv\Lib\site-packages\langgraph\pregel\_algo.py", line 318, in apply_writes
+    if channels[chan].update(vals) and next_version is not None:
+       ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ".\.venv\Lib\site-packages\langgraph\channels\last_value.py", line 62, in update
+    raise InvalidUpdateError(msg)
+langgraph.errors.InvalidUpdateError: At key 'note': Can receive only one value per step. Use an Annotated key to handle multiple values.
+For troubleshooting, visit: https://docs.langchain.com/oss/python/langgraph/errors/INVALID_CONCURRENT_GRAPH_UPDATE
+sync first run: InvalidUpdateError
+sync saved docs: []
+sync next run: InvalidUpdateError
+exit first run: InvalidUpdateError
+exit saved docs: ['x', 'x']
+exit next run: {'docs': ['x', 'x']}

@@ -1,0 +1,4 @@
+# langgraph 1.3.5, python notes/evidence/repro_9397.py
+sync: saved ['__error__', 'b']; resumed {'a': 1, 'b': 1}; runs {'flaky': 2, 'slow': 1}
+async: saved ['__error__', 'b']; resumed {'a': 1, 'b': 1}; runs {'flaky': 2, 'slow': 1}
+exit: saved ['__error__']; resumed {'a': 1, 'b': 1}; runs {'flaky': 2, 'slow': 2}

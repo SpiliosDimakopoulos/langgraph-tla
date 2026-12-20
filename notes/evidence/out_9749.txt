@@ -1,0 +1,5 @@
+# langgraph 1.3.5, python notes/evidence/repro_9749.py
+calls ['id-0', 'id-1']
+interrupt id-1
+resumed id-0
+calls after resume ['id-0', 'id-1']
