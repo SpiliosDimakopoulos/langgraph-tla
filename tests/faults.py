@@ -101,7 +101,9 @@ class FaultSaver:
         channels = ",".join(sorted({c for c, _ in writes}))
         with self.entry:
             # The save of the parent checkpoint was submitted first (_loop.py
-            # L1445) but may start later; its step is known once it has.
+            # L1445) but may start later; its step is known once it has. A
+            # write that reaches the store ahead of its checkpoint is therefore
+            # an order this saver never produces.
             assert self.entry.wait_for(lambda: self.dead or parent in self.steps, WAIT), \
                 f"writes of {task} attach to a checkpoint that was never saved"
             self.task_names[task_id] = task
