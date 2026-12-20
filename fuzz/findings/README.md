@@ -6,9 +6,9 @@ five gave identical output in 20 of 20 runs. Line numbers are in `site-packages/
 
 | id | what | trigger | reproduces | novelty | severity |
 |---|---|---|---|---|---|
-| 01 | `get_state().next == ()` on a thread that still has nodes to run | failed or crashed `put`, any graph | 20/20, all 4 variants | no issue found | medium |
+| 01 | `get_state().next == ()` on a thread that still has nodes to run | failed or crashed `put`, any graph | 20/20, all 4 variants | filed #10248 | medium |
 | 02 | write error raised only after the thread completed and was saved | failed `put_writes`, sequence, `sync` | 20/20, InMemorySaver, sync and async | probably known (#8039 family) | low-medium |
-| 03 | write error never reaches the caller when a later node raises | failed `put_writes` + raise-once node | 20/20, all 4 variants | no issue found | low |
+| 03 | write error never reaches the caller when a later node raises | failed `put_writes` + raise-once node | 20/20, all 4 variants | filed #10249 | low |
 | 04 | `invoke` runs the handler after a failed marker write, `ainvoke` raises first | `error_handler` | 20/20, both savers | known #10246 | medium |
 | 05 | handler runs twice after a crash | `error_handler` | 20/20, both savers | known #9002 (#9034) | medium |
 
@@ -23,7 +23,7 @@ five gave identical output in 20 of 20 runs. Line numbers are in `site-packages/
   tasks of the following step are never prepared.
 - Severity: code that decides "finished" by `not state.next` (the documented idiom) never
   resumes the thread; the remaining nodes silently never run.
-- Novelty: no issue found (queries: `get_state next empty`, `get_state next pending writes`,
+- Novelty: filed as #10248; no earlier issue found (queries: `get_state next empty`, `get_state next pending writes`,
   `StateSnapshot next`, `next empty checkpoint failed`, `next is empty resume`,
   `state.next empty not finished`). #6956/#6958/#6960 are the interrupt variant of the same line.
 
@@ -46,7 +46,7 @@ five gave identical output in 20 of 20 runs. Line numbers are in `site-packages/
 - Source: `_executor.py` L117-118, "if there's already an exception being raised, don't raise
   another one".
 - Severity: low. No state is lost in this shape; an operator never learns the store failed.
-- Novelty: no issue found (queries: `put_writes swallowed`, `put_writes exception lost`,
+- Novelty: filed as #10249; no earlier issue found (queries: `put_writes swallowed`, `put_writes exception lost`,
   `checkpoint write error masked`, `checkpointer exception swallowed`, `write error never
   raised`). The same-step case is
   `tests/test_candidate_dropped_write_error.py`; this shows it does not need the same step.

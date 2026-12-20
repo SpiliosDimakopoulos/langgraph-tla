@@ -47,7 +47,7 @@ The three bugs and their repros are other people's (see Credits). New here:
      `ainvoke` the write error is raised before the handler. With more than one task in the step
      the handler is scheduled before the failed task is committed, so raising in that wait
      changes nothing (`tests/test_repro_10246_before_commit.py`).
-   - `tests/test_candidate_dropped_write_error.py`: one node succeeds, another raises in the same
+   - `tests/test_candidate_dropped_write_error.py`, filed as [#10249][10249]: one node succeeds, another raises in the same
      step, and saving the first node's output fails. The caller gets only the node error and the
      first node runs again on resume, in all three durability modes.
 4. **A crash-point table** (`results/table.md`): every saver call of two graphs in the three
@@ -84,9 +84,10 @@ The three bugs and their repros are other people's (see Credits). New here:
    `put_writes` or `get_tuple`) and a durability mode, runs it on InMemorySaver and on a sqlite
    file through `invoke` and `ainvoke`, and resumes until the thread completes. The oracles are
    differences: faulted against clean, sync against async, saver against saver. Five findings are
-   minimised to standalone scripts in `fuzz/findings/`, whose output CI checks; two have no
+   minimised to standalone scripts in `fuzz/findings/`, whose output CI checks; two had no
    earlier report: `get_state().next == ()` on a thread that still has nodes to run after a failed
-   `put`, and a write error that never reaches the caller when a later node raises.
+   `put` ([#10248][10248]), and a write error that never reaches the caller when a later node
+   raises ([#10249][10249]).
 
 ## The model
 
@@ -139,7 +140,7 @@ states; on a violation, those found when TLC stopped. Three properties are actio
 | 9002_fix_all_faults | HandlerNotRerun | violated | 213 | handler output saved, crash before the marker lands, handler runs again (model only) |
 | handler_write_fix | HandlerWaitsForMarker, WriteFailureReported, Terminates | holds | 26 | `HandlerDrainRaises`, a lone task |
 | 8115_lock | MutualExclusion, NoLostPendingWrite, Terminates | holds | 21 | a lock around read, assign, extend |
-| **Reported here: [#10246][10246] and one unfiled** | | | | |
+| **Reported here: [#10246][10246] and [#10249][10249]** | | | | |
 | handler_write | HandlerWaitsForMarker | violated | 6 | marker write fails, the handler runs |
 | dropped_write_error | WriteFailureReported | violated | 16 | `Ok` write fails, `Flaky` node raises, the caller gets the node error only |
 | dropped_write_error_rerun | ExactlyOnce | violated | 26 | same run, then resume: the `Ok` node runs again |
@@ -191,3 +192,5 @@ is not TLC's shortest trace, the lost write is the same.
 [9992]: https://github.com/langchain-ai/langgraph/pull/9992
 [9034]: https://github.com/langchain-ai/langgraph/pull/9034
 [10246]: https://github.com/langchain-ai/langgraph/issues/10246
+[10248]: https://github.com/langchain-ai/langgraph/issues/10248
+[10249]: https://github.com/langchain-ai/langgraph/issues/10249
