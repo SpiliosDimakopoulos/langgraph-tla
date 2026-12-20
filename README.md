@@ -37,12 +37,11 @@ The three bugs and their repros are other people's (see Credits). New here:
    handler runs twice on 1.3.5 with and without it (`notes/handler_rerun_after_failed_marker.txt`,
    `9002_fix_write_failure`).
 3. **Two behaviours with no earlier report**, each asserted by a test:
-   - `tests/test_candidate_handler_write_failure.py`, filed as [#10246][10246]: with `durability="sync"`, the marker write
+   - `tests/test_repro_10246_write_failure.py`, filed as [#10246][10246]: with `durability="sync"`, the marker write
      of a failed node fails, its `error_handler` runs anyway and the step is saved. Under
      `ainvoke` the write error is raised before the handler. With more than one task in the step
-     the handler can be scheduled before the marker write is collected, so raising in that wait
-     changes nothing (third run in the handler note; the empty future list was seen by printing
-     it and is recorded only in the docstring of `notes/handler_rerun_after_failed_marker.py`).
+     the handler is scheduled before the failed task is committed, so raising in that wait
+     changes nothing (`tests/test_repro_10246_before_commit.py`).
    - `tests/test_candidate_dropped_write_error.py`: one node succeeds, another raises in the same
      step, and saving the first node's output fails. The caller gets only the node error and the
      first node runs again on resume, in all three durability modes.

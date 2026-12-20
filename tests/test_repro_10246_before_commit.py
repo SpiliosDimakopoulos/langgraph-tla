@@ -1,4 +1,4 @@
-"""Candidate: the sync loop starts an error handler before the failed task is committed.
+"""#10246, several tasks: the sync loop starts the handler before the failed task is committed.
 
 In a step with more than one task the loop thread wakes from
 concurrent.futures.wait (_runner.py L294) when the failed future is finished,

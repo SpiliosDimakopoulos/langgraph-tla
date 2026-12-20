@@ -1,8 +1,9 @@
-"""Candidate: the error handler runs although the marker write it waits for failed.
+"""#10246, one task: the error handler runs although its marker write failed.
 
 TLC trace (results/tlc_handler_write.out), HandlerWaitsForMarker violated:
-NodeFails(a) -> WriteFails(a, task) -> HandlerRuns(a). schedule_error_handler says "ensure error + ERROR_SOURCE_NODE
-writes are durable before handler runs" but drains them with
+NodeFails(a) -> WriteFails(a, task) -> HandlerRuns(a). schedule_error_handler
+says "ensure error + ERROR_SOURCE_NODE writes are durable before handler runs"
+but drains them with
 concurrent.futures.wait (_loop.py L1852-1854), which does not raise. The
 handler's side effect runs and its checkpoint is saved; the failure shows up
 only when the run ends. The async loop gathers the same futures and raises
