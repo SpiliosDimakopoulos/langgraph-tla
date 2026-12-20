@@ -36,8 +36,8 @@ The three bugs and their repros are other people's (see Credits). New here:
    `tests/test_fixed_9002.py`). If the error-marker write fails and a sibling node raises, the
    handler runs twice on 1.3.5 with and without it (`notes/handler_rerun_after_failed_marker.txt`,
    `9002_fix_write_failure`).
-3. **Two behaviours I found no issue for**, each asserted by a test:
-   - `tests/test_candidate_handler_write_failure.py`: with `durability="sync"`, the marker write
+3. **Two behaviours with no earlier report**, each asserted by a test:
+   - `tests/test_candidate_handler_write_failure.py`, filed as [#10246][10246]: with `durability="sync"`, the marker write
      of a failed node fails, its `error_handler` runs anyway and the step is saved. Under
      `ainvoke` the write error is raised before the handler. With more than one task in the step
      the handler can be scheduled before the marker write is collected, so raising in that wait
@@ -47,9 +47,10 @@ The three bugs and their repros are other people's (see Credits). New here:
      step, and saving the first node's output fails. The caller gets only the node error and the
      first node runs again on resume, in all three durability modes.
 4. **A crash-point table** (`results/table.md`): every saver call of two graphs in the three
-   durability modes, crashed or failed one at a time, then resumed. 53 rows: 33 agree with the
-   docs, 20 differ. All 20 are on the handler graph and marked #9002; in 11 of them a failed
-   write also never reached the caller.
+   durability modes, crashed or failed one at a time, then resumed. 53 rows: 26 agree with the
+   docs, 27 differ. All 27 are on the handler graph, whose unfaulted run already shows #9002; in
+   11 of them a failed write also never reached the caller. SqliteSaver gives the same rows and
+   CI runs PostgresSaver against them.
 
 ## The model
 
@@ -102,7 +103,7 @@ states; on a violation, those found when TLC stopped. Three properties are actio
 | 9002_fix_all_faults | HandlerNotRerun | violated | 213 | handler output saved, crash before the marker lands, handler runs again (model only) |
 | handler_write_fix | HandlerWaitsForMarker, WriteFailureReported, Terminates | holds | 26 | `HandlerDrainRaises`, a lone task |
 | 8115_lock | MutualExclusion, NoLostPendingWrite, Terminates | holds | 21 | a lock around read, assign, extend |
-| **No issue found** | | | | |
+| **Reported here: [#10246][10246] and one unfiled** | | | | |
 | handler_write | HandlerWaitsForMarker | violated | 6 | marker write fails, the handler runs |
 | dropped_write_error | WriteFailureReported | violated | 16 | `Ok` write fails, `Flaky` node raises, the caller gets the node error only |
 | dropped_write_error_rerun | ExactlyOnce | violated | 26 | same run, then resume: the `Ok` node runs again |
@@ -119,7 +120,8 @@ is not TLC's shortest trace, the lost write is the same.
 
 ## Notes
 
-- Every test and note uses `InMemorySaver`. A passing cfg means the ordering holds in the
+- The repros and notes use `InMemorySaver`; the crash-point table also runs on SqliteSaver
+  and PostgresSaver. A passing cfg means the ordering holds in the
   model, not that a PR is correct: `8039_fix` has no failing sibling and `handler_write_fix`
   has one task; the rows next to them show the rest.
 - `DrainRaises = FALSE` is my reading of #8055's June base. That base was not run, so
@@ -143,7 +145,7 @@ is not TLC's shortest trace, the lost write is the same.
 - Related: [#9397](https://github.com/langchain-ai/langgraph/issues/9397),
   [#9748](https://github.com/langchain-ai/langgraph/issues/9748),
   [#9749](https://github.com/langchain-ai/langgraph/issues/9749),
-  [#9765](https://github.com/langchain-ai/langgraph/issues/9765), and safal207's
+  [#9765](https://github.com/langchain-ai/langgraph/pull/9765), and safal207's
   [recovery benchmark](https://github.com/safal207/ContractGraph-QA/tree/main/benchmarks/langgraph-recovery-safety-v0.1).
 
 [8039]: https://github.com/langchain-ai/langgraph/issues/8039
@@ -152,3 +154,4 @@ is not TLC's shortest trace, the lost write is the same.
 [8055]: https://github.com/langchain-ai/langgraph/pull/8055
 [9992]: https://github.com/langchain-ai/langgraph/pull/9992
 [9034]: https://github.com/langchain-ai/langgraph/pull/9034
+[10246]: https://github.com/langchain-ai/langgraph/issues/10246

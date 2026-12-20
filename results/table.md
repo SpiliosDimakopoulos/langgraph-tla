@@ -20,7 +20,9 @@ of background saver calls open, so each row is one of the outcomes it allows.
   handler `h`), before the crash and in total after resuming.
 - allowed: the most runs the docs allow. Durability modes: https://docs.langchain.com/oss/python/langgraph/durable-execution#durability-modes ;
   pending writes are not re-run: https://docs.langchain.com/oss/python/langgraph/persistence#pending-writes. With one crash a node may
-  run twice unless its own output write was saved first. Without a crash, once.
+  run twice unless its own output write was saved first. Without a crash, once:
+  the docs say nothing about a failed write, this is the reading tested here. The
+  unfaulted handler run already runs `h` twice (#9002), so every handler row is over.
 - error seen: whether the failed write ever reached the caller.
 - 'differs' marks a row where the run went past the allowed count or a failed write
   never surfaced. The column issue names the existing report that covers it.
