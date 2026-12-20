@@ -70,3 +70,19 @@ was saved; `fail` = put_writes call k raises once and the same process carries o
 | exit | handler | fail | 1 | `put_writes:__error__,__error_source_node__` | - | 2 | 1 | no | differs | #9002; unsurfaced write: no issue |
 | exit | handler | fail | 2 | `put_writes:__error__` | - | 2 | 1 | no | differs | #9002; unsurfaced write: no issue |
 | exit | handler | fail | 3 | `put_writes:log` | - | 2 | 1 | no | differs | #9002; unsurfaced write: no issue |
+
+## Other savers
+
+The same enumeration on SqliteSaver (`results/crashpoints_sqlite.json`). Every run
+takes its saver calls and node runs in the order the memory saver took them
+(tests/crashpoints.py), so a difference here is the saver's, not the schedule's.
+
+Rows per saver: memory 53, sqlite 53.
+
+One line per recorded field that differs from the memory run of the same cell
+(fault `none` is the unfaulted run). The error the dying process raised
+(`first_errors`) is not compared: which of its threads fails first is a race.
+
+| saver | mode | graph | fault | k | field | memory | saver |
+|---|---|---|---|---|---|---|---|
+| - | - | - | - | - | no difference | - | - |

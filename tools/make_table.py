@@ -1,9 +1,17 @@
-"""results/crashpoints.json -> results/table.md (observed vs documented)."""
+"""results/crashpoints.json -> results/table.md (observed vs documented).
+
+The table is the memory saver's. Every other saver that has a
+results/crashpoints_<saver>.json gets its row count and only the fields where
+one of its runs differs from the memory run of the same cell.
+"""
 import json
 import pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC = ROOT / "results" / "crashpoints.json"
+OTHER_SAVERS = ("sqlite",)
+# The error the dying process raised: a race between its own threads, and no caller outlives it.
+NOT_COMPARED = {"first_errors"}
 DST = ROOT / "results" / "table.md"
 
 DOCS = {
@@ -60,6 +68,46 @@ def rows(data):
                    f"| {seen} | {verdict} | {issue} |")
 
 
+def differences(saver, data, memory):
+    for key in sorted(memory):
+        graph, mode, _ = key.split("/")
+        pairs = zip([memory[key]["baseline"]] + memory[key]["cells"],
+                    [data[key]["baseline"]] + data[key]["cells"])
+        for m, d in pairs:
+            for field in sorted((set(m) | set(d)) - NOT_COMPARED):
+                if m.get(field) != d.get(field):
+                    yield (f"| {saver} | {mode} | {graph} | {m['fault']} | {m['k']} | {field} "
+                           f"| `{m.get(field)}` | `{d.get(field)}` |")
+
+
+def other_savers(memory, count):
+    counts = [f"memory {count}"]
+    diff = []
+    for saver in OTHER_SAVERS:
+        src = SRC.with_name(f"crashpoints_{saver}.json")
+        if src.exists():
+            data = json.loads(src.read_text(encoding="utf-8"))
+            counts.append(f"{saver} {len(list(rows(data)))}")
+            diff += list(differences(saver, data, memory))
+    return [
+        "",
+        "## Other savers",
+        "",
+        "The same enumeration on SqliteSaver (`results/crashpoints_sqlite.json`). Every run",
+        "takes its saver calls and node runs in the order the memory saver took them",
+        "(tests/crashpoints.py), so a difference here is the saver's, not the schedule's.",
+        "",
+        f"Rows per saver: {', '.join(counts)}.",
+        "",
+        "One line per recorded field that differs from the memory run of the same cell",
+        "(fault `none` is the unfaulted run). The error the dying process raised",
+        "(`first_errors`) is not compared: which of its threads fails first is a race.",
+        "",
+        "| saver | mode | graph | fault | k | field | memory | saver |",
+        "|---|---|---|---|---|---|---|---|",
+    ] + (diff or ["| - | - | - | - | - | no difference | - | - |"])
+
+
 def main():
     data = json.loads(SRC.read_text(encoding="utf-8"))
     body = list(rows(data))
@@ -85,7 +133,8 @@ def main():
         "| mode | graph | fault | k | call | effects before | effects | allowed | error seen | verdict | issue |",
         "|---|---|---|---|---|---|---|---|---|---|---|",
     ]
-    DST.write_text("\n".join(head + body) + "\n", encoding="utf-8")
+    tail = other_savers(data, len(body))
+    DST.write_text("\n".join(head + body + tail) + "\n", encoding="utf-8")
     print(f"{len(body)} rows -> results/table.md")
 
 
