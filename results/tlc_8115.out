@@ -1,56 +1,57 @@
 Picked up _JAVA_OPTIONS: -Xmx512M
 TLC2 Version 2026.12.16.022133 (rev: 7c00e6c)
-Running breadth-first search Model-Checking with fp 33 and seed 1357502184660324029 with 1 worker on 16 cores with 455MB heap and 64MB offheap memory [pid: 17720] (Windows 11 10.0 amd64, Oracle Corporation 22 64bit, MSBDiskFPSet, DiskStateQueue).
+Running breadth-first search Model-Checking with fp 104 and seed -3762806101151158329 with 1 worker on 16 cores with 455MB heap and 64MB offheap memory [pid: 6408] (Windows 11 10.0 amd64, Oracle Corporation 22 64bit, MSBDiskFPSet, DiskStateQueue).
 Parsing file .\spec\PutWritesRace.tla
-Parsing file ~\<local> (jar:file:/./tools/tla2tools.jar!/tla2sany/StandardModules/FiniteSets.tla)
-Parsing file ~\<local> (jar:file:/./tools/tla2tools.jar!/tla2sany/StandardModules/Naturals.tla)
-Parsing file ~\<local> (jar:file:/./tools/tla2tools.jar!/tla2sany/StandardModules/Sequences.tla)
-Semantic processing of module Naturals
-Semantic processing of module Sequences
-Semantic processing of module FiniteSets
 Semantic processing of module PutWritesRace
 Linting of module PutWritesRace
-Starting... (2026-12-20 16:16:04)
+Starting... (2026-12-20 17:43:35)
 Computing initial states...
-Finished computing initial states: 1 distinct state generated at 2026-12-20 16:16:04.
+Finished computing initial states: 1 distinct state generated at 2026-12-20 17:43:36.
 Error: Invariant NoLostPendingWrite is violated.
 Error: The behavior up to this point is:
 State 1: <Initial predicate>
 /\ pending = {}
-/\ pc = [a |-> "idle", b |-> "idle"]
+/\ lock = "free"
+/\ pc = [a |-> "read", b |-> "read"]
 /\ local = [a |-> {}, b |-> {}]
 
-State 2: <Read("a") line 26, col 5 to line 30, col 24 of module PutWritesRace>
+State 2: <Read("a") line 45, col 5 to line 48, col 34 of module PutWritesRace>
 /\ pending = {}
-/\ pc = [a |-> "assign", b |-> "idle"]
+/\ lock = "free"
+/\ pc = [a |-> "assign", b |-> "read"]
 /\ local = [a |-> {}, b |-> {}]
 
-State 3: <Assign("a") line 34, col 5 to line 37, col 22 of module PutWritesRace>
+State 3: <Assign("a") line 52, col 5 to line 55, col 32 of module PutWritesRace>
 /\ pending = {}
-/\ pc = [a |-> "extend", b |-> "idle"]
+/\ lock = "free"
+/\ pc = [a |-> "extend", b |-> "read"]
 /\ local = [a |-> {}, b |-> {}]
 
-State 4: <Read("b") line 26, col 5 to line 30, col 24 of module PutWritesRace>
+State 4: <Read("b") line 45, col 5 to line 48, col 34 of module PutWritesRace>
 /\ pending = {}
+/\ lock = "free"
 /\ pc = [a |-> "extend", b |-> "assign"]
 /\ local = [a |-> {}, b |-> {}]
 
-State 5: <Extend("a") line 41, col 5 to line 44, col 22 of module PutWritesRace>
+State 5: <Extend("a") line 59, col 5 to line 62, col 32 of module PutWritesRace>
 /\ pending = {"a"}
+/\ lock = "free"
 /\ pc = [a |-> "done", b |-> "assign"]
 /\ local = [a |-> {}, b |-> {}]
 
-State 6: <Assign("b") line 34, col 5 to line 37, col 22 of module PutWritesRace>
+State 6: <Assign("b") line 52, col 5 to line 55, col 32 of module PutWritesRace>
 /\ pending = {}
+/\ lock = "free"
 /\ pc = [a |-> "done", b |-> "extend"]
 /\ local = [a |-> {}, b |-> {}]
 
-State 7: <Extend("b") line 41, col 5 to line 44, col 22 of module PutWritesRace>
+State 7: <Extend("b") line 59, col 5 to line 62, col 32 of module PutWritesRace>
 /\ pending = {"b"}
+/\ lock = "free"
 /\ pc = [a |-> "done", b |-> "done"]
 /\ local = [a |-> {}, b |-> {}]
 
 27 states generated, 23 distinct states found, 5 states left on queue.
 The depth of the complete state graph search is 7.
-Finished in 00s at (2026-12-20 16:16:05)
+Finished in 01s at (2026-12-20 17:43:36)
 tlc exit code: 12
