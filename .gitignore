@@ -2,8 +2,6 @@
 __pycache__/
 .pytest_cache/
 tools/tla2tools.jar
-tools/upstream_status.py
 states/
 *.tmp
-docs/explained_el.md
 *_TTrace_*

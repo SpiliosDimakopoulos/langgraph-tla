@@ -27,7 +27,7 @@ while kill -0 "$PID" 2>/dev/null; do
   n=$(grep -oE "Progress\([0-9]+\) at .*: [0-9,]+ states generated .* [0-9,]+ distinct states found" "$raw" \
       | tail -1 | sed -E 's/.* ([0-9,]+) distinct states found/\1/' | tr -d ',')
   if [ -n "$n" ] && [ "$n" -gt 1000000 ] || [ $(( $(date +%s) - start )) -gt 300 ]; then
-    kill "$PID"; stopped="stopped: send to burst-server"; break
+    kill "$PID"; stopped="stopped: too large for this runner"; break
   fi
 done
 wait "$PID"; rc=$?
