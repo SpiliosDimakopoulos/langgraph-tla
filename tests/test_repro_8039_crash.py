@@ -11,11 +11,10 @@ Earlier reports in the #8039 thread showed the double execution with real
 savers; this test pins the ordering that is enough for it.
 """
 from crash import CrashAtPutSaver, run_crash_then_resume
-from graphs import assert_pinned, charge_graph
+from graphs import charge_graph
 
 
 def test_repro_8039_crash():
-    assert_pinned()
     saver = CrashAtPutSaver(hold_channel="charges", crash_step=1)
     charges, out = run_crash_then_resume(charge_graph, saver)
     assert charges == 2

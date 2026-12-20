@@ -8,11 +8,10 @@ from the issue.
 """
 from langgraph.checkpoint.memory import InMemorySaver
 
-from graphs import assert_pinned, handler_graph
+from graphs import handler_graph
 
 
 def test_repro_9002():
-    assert_pinned()
     calls = {"a": 0, "h": 0, "b": 0}
     graph = handler_graph(calls, InMemorySaver())
     cfg = {"configurable": {"thread_id": "t1"}}

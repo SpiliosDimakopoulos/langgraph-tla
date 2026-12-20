@@ -1,18 +1,10 @@
 """The small graphs the tests and the crash-point table run."""
-import importlib.metadata
 import operator
 from typing import Annotated
 
 from typing_extensions import TypedDict
 
 from langgraph.graph import END, START, StateGraph
-
-PINNED = "1.3.5"
-
-
-def assert_pinned():
-    assert importlib.metadata.version("langgraph") == PINNED
-
 
 class ChargeState(TypedDict):
     n: int

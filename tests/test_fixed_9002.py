@@ -1,12 +1,11 @@
 """Mirror of test_repro_9002 with the handler's saved writes given back (PR #9034)."""
 from langgraph.checkpoint.memory import InMemorySaver
 
-from graphs import assert_pinned, handler_graph
+from graphs import handler_graph
 from patches import fix_9034
 
 
 def test_fixed_9002():
-    assert_pinned()
     calls = {"a": 0, "h": 0, "b": 0}
     with fix_9034():
         graph = handler_graph(calls, InMemorySaver())

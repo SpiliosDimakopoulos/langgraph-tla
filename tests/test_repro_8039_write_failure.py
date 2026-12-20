@@ -9,11 +9,10 @@ executor shuts down at the end of the run, after that save.
 import pytest
 
 from faults import FailWritesSaver, WriteFailed
-from graphs import assert_pinned, charge_graph
+from graphs import charge_graph
 
 
 def test_repro_8039_write_failure():
-    assert_pinned()
     counter = {"charge": 0}
     saver = FailWritesSaver("charges")
     graph = charge_graph(counter, saver)

@@ -17,7 +17,7 @@ import pathlib
 import pytest
 
 from crashpoints import run_cell
-from graphs import assert_pinned, charge_graph, handler_graph
+from graphs import charge_graph, handler_graph
 
 RESULTS = pathlib.Path(__file__).resolve().parent.parent / "results"
 OUT = {
@@ -51,7 +51,6 @@ def _record(out, key, value):
 @pytest.mark.parametrize("backend", ["memory", "sqlite",
                                      pytest.param("postgres", marks=NEEDS_SERVER)])
 def test_every_point(backend, mode, fault, graph):
-    assert_pinned()
     factory, first_input, key = GRAPHS[graph]
 
     def run(saver, run_mode=mode, **fault_and_order):

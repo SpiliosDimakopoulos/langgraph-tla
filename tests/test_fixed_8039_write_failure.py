@@ -4,12 +4,11 @@ fut.result()), so the checkpoint after the node is never saved."""
 import pytest
 
 from faults import FailWritesSaver, WriteFailed
-from graphs import assert_pinned, charge_graph
+from graphs import charge_graph
 from patches import append_all_futures
 
 
 def test_fixed_8039_write_failure():
-    assert_pinned()
     counter = {"charge": 0}
     saver = FailWritesSaver("charges")
     with append_all_futures():

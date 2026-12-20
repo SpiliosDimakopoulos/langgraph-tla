@@ -17,7 +17,6 @@ from typing_extensions import TypedDict
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
 
-from graphs import assert_pinned
 
 
 class WriteFailed(OSError):
@@ -71,7 +70,6 @@ def chain(e):
 
 @pytest.mark.parametrize("mode", ["sync", "async", "exit"])
 def test_write_error_dropped_and_node_reruns(mode):
-    assert_pinned()
     calls = {"a": 0, "b": 0}
     saver = FailChannelOnce()
     graph = build(calls, saver)

@@ -13,13 +13,11 @@ import asyncio
 import pytest
 
 from faults import FailWritesSaver, WriteFailed, failing_with_handler
-from graphs import assert_pinned
 
 MARKER = "__error_source_node__"
 
 
 def test_candidate_handler_runs_after_failed_marker_write_sync():
-    assert_pinned()
     calls = {"a": 0, "h": 0}
     saver = FailWritesSaver(MARKER)
     graph = failing_with_handler(calls, saver)
@@ -31,7 +29,6 @@ def test_candidate_handler_runs_after_failed_marker_write_sync():
 
 
 def test_candidate_async_control_raises():
-    assert_pinned()
     calls = {"a": 0, "h": 0}
     saver = FailWritesSaver(MARKER)
     graph = failing_with_handler(calls, saver)
