@@ -153,6 +153,11 @@ jobs:
         run: python tools/run_recovery.py --only Valkey
       - if: always()
         run: python tools/run_recovery.py --only MongoDB
+      # Saver defects found above, each as a standalone script with its recorded output.
+      - if: always()
+        run: python -m pytest -v tests/test_repros.py
+        env:
+          REPROS_REQUIRED: "1"
       - if: always()
         uses: actions/upload-artifact@v4
         with:

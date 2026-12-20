@@ -1,0 +1,8 @@
+no throttle:
+  first run failed | ran ['n', 'p']
+  saved writes: ['__error__', 'a', 'b']
+  retry: {'a': 'x', 'b': 'y', 'c': 'z'} | ran ['p']
+PutItem for b throttled once:
+  first run failed | ran ['n', 'p']
+  saved writes: ['__error__', 'a']
+  retry: {'a': 'x', 'c': 'z'} | ran ['p']
