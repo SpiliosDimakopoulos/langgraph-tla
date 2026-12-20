@@ -17,8 +17,8 @@ the code agree. It is not a discovery. What this repo adds:
 1. **Fix verdicts on 1.3.5.** Collecting every write future before the next save (the idea of
    PR #8055, and of #9992) is enough in the model for both crash ordering and write-failure
    propagation, because the 1.3.5 drain calls `.result()` on each future. On #8055's June base
-   the drain did not re-raise, so the same change still let a checkpoint go past a failed
-   write. Both bases are in the model (`Variant = AppendAllFutures` and `OldBase8055`), and the
+   the drain did not re-raise, as I read that code, so the same change still let a checkpoint
+   go past a failed write (there is no test for the old base, only the model variant). Both bases are in the model (`Variant = AppendAllFutures` and `OldBase8055`), and the
    1.3.5 one is a passing test (`tests/test_fixed_8039_*`).
 2. **Two behaviours I have not seen reported**, each a test that passes on 1.3.5:
    - `tests/test_candidate_handler_write_failure.py`: with `durability="sync"`, when saving the
