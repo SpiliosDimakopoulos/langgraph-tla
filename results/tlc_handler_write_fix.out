@@ -1,6 +1,6 @@
 Picked up _JAVA_OPTIONS: -Xmx512M
 TLC2 Version 2026.12.16.022133 (rev: 7c00e6c)
-Running breadth-first search Model-Checking with fp 65 and seed -7169989446405026114 with 1 worker on 16 cores with 455MB heap and 64MB offheap memory [pid: 27616] (Windows 11 10.0 amd64, Oracle Corporation 22 64bit, MSBDiskFPSet, DiskStateQueue).
+Running breadth-first search Model-Checking with fp 71 and seed 7178273603569961394 with 1 worker on 16 cores with 455MB heap and 64MB offheap memory [pid: 25964] (Windows 11 10.0 amd64, Oracle Corporation 22 64bit, MSBDiskFPSet, DiskStateQueue).
 Parsing file .\spec\LangGraphCheckpoint.tla
 Parsing file ~\<local> (jar:file:/./tools/tla2tools.jar!/tla2sany/StandardModules/Naturals.tla)
 Parsing file ~\<local> (jar:file:/./tools/tla2tools.jar!/tla2sany/StandardModules/_TLCTrace.tla)
@@ -20,9 +20,9 @@ Semantic processing of module LangGraphCheckpoint
 Linting of module TLCExt
 Linting of module _TLCTrace
 Linting of module LangGraphCheckpoint
-Starting... (2026-12-20 16:09:33)
+Starting... (2026-12-20 16:14:54)
 Computing initial states...
-Finished computing initial states: 1 distinct state generated at 2026-12-20 16:09:34.
+Finished computing initial states: 1 distinct state generated at 2026-12-20 16:14:54.
 Model checking completed. No error has been found.
   Estimates of the probability that TLC did not check all reachable states
   because two distinct states had the same fingerprint:
@@ -30,5 +30,5 @@ Model checking completed. No error has been found.
 20 states generated, 20 distinct states found, 0 states left on queue.
 The depth of the complete state graph search is 13.
 The average outdegree of the complete state graph is 1 (minimum is 0, the maximum 2 and the 95th percentile is 2).
-Finished in 01s at (2026-12-20 16:09:34)
+Finished in 00s at (2026-12-20 16:14:54)
 tlc exit code: 0

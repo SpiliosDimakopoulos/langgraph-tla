@@ -243,8 +243,8 @@ Bounded == effects <= 2 /\ hEff <= 2 /\ crashes <= 1 /\ fails <= 1
 \* write is durable, so no restart runs the node again.
 NoReexecAfterCheckpointAttempt == ~reexec
 
-\* A checkpoint after the node is never saved while the node's write failed:
-\* a failed put_writes does not pass silently.
+\* A checkpoint after the node is never saved while the node's write failed.
+\* (In 1.3.5 the failure is raised when the run ends, after that save.)
 NoCheckpointAfterFailedWrite == ~(ckpt = "after" /\ w = "failed")
 
 \* The naive property: the side effect runs once. A crash after the side
