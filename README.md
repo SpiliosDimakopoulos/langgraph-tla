@@ -28,7 +28,7 @@ The three bugs and their repros are other people's (see Credits). New here:
 
 1. **Collecting every write future before the save** (the idea of PRs [#8055][8055] and
    [#9992][9992]), on 1.3.5. It removes the early put (`8039_fix`, `tests/test_fixed_8039_*.py`).
-   A failed write then fails the save: nothing is saved and the retry runs the node again, where
+   A failed write then fails the save: the next checkpoint is not saved and the retry runs the node again, where
    unpatched 1.3.5 saves the step and raises at the end (`8039_fix_rerun`,
    `notes/fix8055_write_failure.txt`). The dropped write error below stays
    (`dropped_write_error_fix8055`, same note).

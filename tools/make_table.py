@@ -86,9 +86,10 @@ def differences(saver, data, memory):
         graph, mode, fault, fid = point
         m, d = ours.get(point, {}), theirs.get(point, {})
         for field in sorted(set(m) | set(d)):
-            if m.get(field) != d.get(field):
+            a, b = m.get(field, "missing"), d.get(field, "missing")
+            if field not in m or field not in d or a != b:
                 yield (f"| {saver} | {mode} | {graph} | {fault} | `{fid}` | {field} "
-                       f"| `{m.get(field)}` | `{d.get(field)}` |")
+                       f"| `{a}` | `{b}` |")
 
 
 def main():
