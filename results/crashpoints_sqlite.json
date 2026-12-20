@@ -1,0 +1,2181 @@
+{
+ "charge/async/crash": {
+  "baseline": {
+   "calls": [
+    "put:step-1",
+    "put_writes:branch:to:charge,charges,n",
+    "put:step0",
+    "put_writes:charges",
+    "put:step1"
+   ],
+   "completed": true,
+   "effects": 1,
+   "errors": [],
+   "fault": "none",
+   "final": {
+    "charges": [
+     "c1"
+    ],
+    "n": 1
+   },
+   "k": null,
+   "mode": "async"
+  },
+  "cells": [
+   {
+    "call": "put:step-1",
+    "completed": true,
+    "durable_steps": [],
+    "durable_write_channels": [],
+    "effects": 1,
+    "effects_before_crash": 0,
+    "fault": "crash",
+    "final": {
+     "charges": [
+      "c1"
+     ],
+     "n": 1
+    },
+    "first_errors": [
+     "SimulatedCrash"
+    ],
+    "k": 0,
+    "mode": "async",
+    "reached": true,
+    "resume_errors": []
+   },
+   {
+    "call": "put_writes:branch:to:charge,charges,n",
+    "completed": true,
+    "durable_steps": [
+     -1
+    ],
+    "durable_write_channels": [],
+    "effects": 1,
+    "effects_before_crash": 0,
+    "fault": "crash",
+    "final": {
+     "charges": [
+      "c1"
+     ],
+     "n": 1
+    },
+    "first_errors": [
+     "SimulatedCrash"
+    ],
+    "k": 1,
+    "mode": "async",
+    "reached": true,
+    "resume_errors": []
+   },
+   {
+    "call": "put:step0",
+    "completed": true,
+    "durable_steps": [
+     -1
+    ],
+    "durable_write_channels": [
+     "branch:to:charge",
+     "charges",
+     "n"
+    ],
+    "effects": 1,
+    "effects_before_crash": 0,
+    "fault": "crash",
+    "final": {
+     "charges": [
+      "c1"
+     ],
+     "n": 1
+    },
+    "first_errors": [
+     "SimulatedCrash"
+    ],
+    "k": 2,
+    "mode": "async",
+    "reached": true,
+    "resume_errors": []
+   },
+   {
+    "call": "put_writes:charges",
+    "completed": true,
+    "durable_steps": [
+     -1,
+     0
+    ],
+    "durable_write_channels": [
+     "branch:to:charge",
+     "charges",
+     "n"
+    ],
+    "effects": 2,
+    "effects_before_crash": 1,
+    "fault": "crash",
+    "final": {
+     "charges": [
+      "c2"
+     ],
+     "n": 1
+    },
+    "first_errors": [
+     "SimulatedCrash"
+    ],
+    "k": 3,
+    "mode": "async",
+    "reached": true,
+    "resume_errors": []
+   },
+   {
+    "call": "put:step1",
+    "completed": true,
+    "durable_steps": [
+     -1,
+     0
+    ],
+    "durable_write_channels": [
+     "branch:to:charge",
+     "charges",
+     "n"
+    ],
+    "effects": 1,
+    "effects_before_crash": 1,
+    "fault": "crash",
+    "final": {
+     "charges": [
+      "c1"
+     ],
+     "n": 1
+    },
+    "first_errors": [
+     "SimulatedCrash"
+    ],
+    "k": 4,
+    "mode": "async",
+    "reached": true,
+    "resume_errors": []
+   }
+  ]
+ },
+ "charge/async/fail": {
+  "baseline": {
+   "calls": [
+    "put:step-1",
+    "put_writes:branch:to:charge,charges,n",
+    "put:step0",
+    "put_writes:charges",
+    "put:step1"
+   ],
+   "completed": true,
+   "effects": 1,
+   "errors": [],
+   "fault": "none",
+   "final": {
+    "charges": [
+     "c1"
+    ],
+    "n": 1
+   },
+   "k": null,
+   "mode": "async"
+  },
+  "cells": [
+   {
+    "call": null,
+    "calls": [
+     "put:step-1",
+     "put_writes:branch:to:charge,charges,n",
+     "put:step0",
+     "put_writes:charges",
+     "put:step1"
+    ],
+    "completed": true,
+    "effects": 1,
+    "errors": [],
+    "fault": "fail",
+    "final": {
+     "charges": [
+      "c1"
+     ],
+     "n": 1
+    },
+    "k": 0,
+    "mode": "async",
+    "reached": false
+   },
+   {
+    "call": "put_writes:branch:to:charge,charges,n",
+    "calls": [
+     "put:step-1",
+     "put_writes:branch:to:charge,charges,n",
+     "put:step0",
+     "put_writes:charges",
+     "put:step1"
+    ],
+    "completed": true,
+    "effects": 1,
+    "errors": [
+     "WriteFailed"
+    ],
+    "fault": "fail",
+    "final": {
+     "charges": [
+      "c1"
+     ],
+     "n": 1
+    },
+    "k": 1,
+    "mode": "async",
+    "reached": true
+   },
+   {
+    "call": null,
+    "calls": [
+     "put:step-1",
+     "put_writes:branch:to:charge,charges,n",
+     "put:step0",
+     "put_writes:charges",
+     "put:step1"
+    ],
+    "completed": true,
+    "effects": 1,
+    "errors": [],
+    "fault": "fail",
+    "final": {
+     "charges": [
+      "c1"
+     ],
+     "n": 1
+    },
+    "k": 2,
+    "mode": "async",
+    "reached": false
+   },
+   {
+    "call": "put_writes:charges",
+    "calls": [
+     "put:step-1",
+     "put_writes:branch:to:charge,charges,n",
+     "put:step0",
+     "put_writes:charges",
+     "put:step1"
+    ],
+    "completed": true,
+    "effects": 1,
+    "errors": [
+     "WriteFailed"
+    ],
+    "fault": "fail",
+    "final": {
+     "charges": [
+      "c1"
+     ],
+     "n": 1
+    },
+    "k": 3,
+    "mode": "async",
+    "reached": true
+   },
+   {
+    "call": null,
+    "calls": [
+     "put:step-1",
+     "put_writes:branch:to:charge,charges,n",
+     "put:step0",
+     "put_writes:charges",
+     "put:step1"
+    ],
+    "completed": true,
+    "effects": 1,
+    "errors": [],
+    "fault": "fail",
+    "final": {
+     "charges": [
+      "c1"
+     ],
+     "n": 1
+    },
+    "k": 4,
+    "mode": "async",
+    "reached": false
+   }
+  ]
+ },
+ "charge/exit/crash": {
+  "baseline": {
+   "calls": [
+    "put:step1"
+   ],
+   "completed": true,
+   "effects": 1,
+   "errors": [],
+   "fault": "none",
+   "final": {
+    "charges": [
+     "c1"
+    ],
+    "n": 1
+   },
+   "k": null,
+   "mode": "exit"
+  },
+  "cells": [
+   {
+    "call": "put:step1",
+    "completed": true,
+    "durable_steps": [],
+    "durable_write_channels": [],
+    "effects": 2,
+    "effects_before_crash": 1,
+    "fault": "crash",
+    "final": {
+     "charges": [
+      "c2"
+     ],
+     "n": 1
+    },
+    "first_errors": [
+     "SimulatedCrash"
+    ],
+    "k": 0,
+    "mode": "exit",
+    "reached": true,
+    "resume_errors": []
+   }
+  ]
+ },
+ "charge/exit/fail": {
+  "baseline": {
+   "calls": [
+    "put:step1"
+   ],
+   "completed": true,
+   "effects": 1,
+   "errors": [],
+   "fault": "none",
+   "final": {
+    "charges": [
+     "c1"
+    ],
+    "n": 1
+   },
+   "k": null,
+   "mode": "exit"
+  },
+  "cells": [
+   {
+    "call": null,
+    "calls": [
+     "put:step1"
+    ],
+    "completed": true,
+    "effects": 1,
+    "errors": [],
+    "fault": "fail",
+    "final": {
+     "charges": [
+      "c1"
+     ],
+     "n": 1
+    },
+    "k": 0,
+    "mode": "exit",
+    "reached": false
+   }
+  ]
+ },
+ "charge/sync/crash": {
+  "baseline": {
+   "calls": [
+    "put:step-1",
+    "put_writes:branch:to:charge,charges,n",
+    "put:step0",
+    "put_writes:charges",
+    "put:step1"
+   ],
+   "completed": true,
+   "effects": 1,
+   "errors": [],
+   "fault": "none",
+   "final": {
+    "charges": [
+     "c1"
+    ],
+    "n": 1
+   },
+   "k": null,
+   "mode": "sync"
+  },
+  "cells": [
+   {
+    "call": "put:step-1",
+    "completed": true,
+    "durable_steps": [],
+    "durable_write_channels": [],
+    "effects": 1,
+    "effects_before_crash": 0,
+    "fault": "crash",
+    "final": {
+     "charges": [
+      "c1"
+     ],
+     "n": 1
+    },
+    "first_errors": [
+     "SimulatedCrash"
+    ],
+    "k": 0,
+    "mode": "sync",
+    "reached": true,
+    "resume_errors": []
+   },
+   {
+    "call": "put_writes:branch:to:charge,charges,n",
+    "completed": true,
+    "durable_steps": [
+     -1
+    ],
+    "durable_write_channels": [],
+    "effects": 1,
+    "effects_before_crash": 0,
+    "fault": "crash",
+    "final": {
+     "charges": [
+      "c1"
+     ],
+     "n": 1
+    },
+    "first_errors": [
+     "SimulatedCrash"
+    ],
+    "k": 1,
+    "mode": "sync",
+    "reached": true,
+    "resume_errors": []
+   },
+   {
+    "call": "put:step0",
+    "completed": true,
+    "durable_steps": [
+     -1
+    ],
+    "durable_write_channels": [
+     "branch:to:charge",
+     "charges",
+     "n"
+    ],
+    "effects": 1,
+    "effects_before_crash": 0,
+    "fault": "crash",
+    "final": {
+     "charges": [
+      "c1"
+     ],
+     "n": 1
+    },
+    "first_errors": [
+     "SimulatedCrash"
+    ],
+    "k": 2,
+    "mode": "sync",
+    "reached": true,
+    "resume_errors": []
+   },
+   {
+    "call": "put_writes:charges",
+    "completed": true,
+    "durable_steps": [
+     -1,
+     0
+    ],
+    "durable_write_channels": [
+     "branch:to:charge",
+     "charges",
+     "n"
+    ],
+    "effects": 2,
+    "effects_before_crash": 1,
+    "fault": "crash",
+    "final": {
+     "charges": [
+      "c2"
+     ],
+     "n": 1
+    },
+    "first_errors": [
+     "SimulatedCrash"
+    ],
+    "k": 3,
+    "mode": "sync",
+    "reached": true,
+    "resume_errors": []
+   },
+   {
+    "call": "put:step1",
+    "completed": true,
+    "durable_steps": [
+     -1,
+     0
+    ],
+    "durable_write_channels": [
+     "branch:to:charge",
+     "charges",
+     "n"
+    ],
+    "effects": 1,
+    "effects_before_crash": 1,
+    "fault": "crash",
+    "final": {
+     "charges": [
+      "c1"
+     ],
+     "n": 1
+    },
+    "first_errors": [
+     "SimulatedCrash"
+    ],
+    "k": 4,
+    "mode": "sync",
+    "reached": true,
+    "resume_errors": []
+   }
+  ]
+ },
+ "charge/sync/fail": {
+  "baseline": {
+   "calls": [
+    "put:step-1",
+    "put_writes:branch:to:charge,charges,n",
+    "put:step0",
+    "put_writes:charges",
+    "put:step1"
+   ],
+   "completed": true,
+   "effects": 1,
+   "errors": [],
+   "fault": "none",
+   "final": {
+    "charges": [
+     "c1"
+    ],
+    "n": 1
+   },
+   "k": null,
+   "mode": "sync"
+  },
+  "cells": [
+   {
+    "call": null,
+    "calls": [
+     "put:step-1",
+     "put_writes:branch:to:charge,charges,n",
+     "put:step0",
+     "put_writes:charges",
+     "put:step1"
+    ],
+    "completed": true,
+    "effects": 1,
+    "errors": [],
+    "fault": "fail",
+    "final": {
+     "charges": [
+      "c1"
+     ],
+     "n": 1
+    },
+    "k": 0,
+    "mode": "sync",
+    "reached": false
+   },
+   {
+    "call": "put_writes:branch:to:charge,charges,n",
+    "calls": [
+     "put:step-1",
+     "put_writes:branch:to:charge,charges,n",
+     "put:step0",
+     "put_writes:charges",
+     "put:step1"
+    ],
+    "completed": true,
+    "effects": 1,
+    "errors": [
+     "WriteFailed"
+    ],
+    "fault": "fail",
+    "final": {
+     "charges": [
+      "c1"
+     ],
+     "n": 1
+    },
+    "k": 1,
+    "mode": "sync",
+    "reached": true
+   },
+   {
+    "call": null,
+    "calls": [
+     "put:step-1",
+     "put_writes:branch:to:charge,charges,n",
+     "put:step0",
+     "put_writes:charges",
+     "put:step1"
+    ],
+    "completed": true,
+    "effects": 1,
+    "errors": [],
+    "fault": "fail",
+    "final": {
+     "charges": [
+      "c1"
+     ],
+     "n": 1
+    },
+    "k": 2,
+    "mode": "sync",
+    "reached": false
+   },
+   {
+    "call": "put_writes:charges",
+    "calls": [
+     "put:step-1",
+     "put_writes:branch:to:charge,charges,n",
+     "put:step0",
+     "put_writes:charges",
+     "put:step1"
+    ],
+    "completed": true,
+    "effects": 1,
+    "errors": [
+     "WriteFailed"
+    ],
+    "fault": "fail",
+    "final": {
+     "charges": [
+      "c1"
+     ],
+     "n": 1
+    },
+    "k": 3,
+    "mode": "sync",
+    "reached": true
+   },
+   {
+    "call": null,
+    "calls": [
+     "put:step-1",
+     "put_writes:branch:to:charge,charges,n",
+     "put:step0",
+     "put_writes:charges",
+     "put:step1"
+    ],
+    "completed": true,
+    "effects": 1,
+    "errors": [],
+    "fault": "fail",
+    "final": {
+     "charges": [
+      "c1"
+     ],
+     "n": 1
+    },
+    "k": 4,
+    "mode": "sync",
+    "reached": false
+   }
+  ]
+ },
+ "handler/async/crash": {
+  "baseline": {
+   "calls": [
+    "put:step-1",
+    "put_writes:branch:to:a,branch:to:b,log",
+    "put:step0",
+    "put_writes:__error__,__error_source_node__",
+    "put_writes:__error__",
+    "put_writes:log",
+    "put_writes:log",
+    "put_writes:log",
+    "put:step1"
+   ],
+   "completed": true,
+   "effects": 2,
+   "errors": [
+    "RuntimeError"
+   ],
+   "fault": "none",
+   "final": {
+    "log": [
+     "h#2",
+     "b ok"
+    ]
+   },
+   "k": null,
+   "mode": "async"
+  },
+  "cells": [
+   {
+    "call": "put:step-1",
+    "completed": true,
+    "durable_steps": [],
+    "durable_write_channels": [],
+    "effects": 2,
+    "effects_before_crash": 0,
+    "fault": "crash",
+    "final": {
+     "log": [
+      "h#2",
+      "b ok"
+     ]
+    },
+    "first_errors": [
+     "RuntimeError"
+    ],
+    "k": 0,
+    "mode": "async",
+    "reached": true,
+    "resume_errors": [
+     "RuntimeError"
+    ]
+   },
+   {
+    "call": "put_writes:branch:to:a,branch:to:b,log",
+    "completed": true,
+    "durable_steps": [
+     -1
+    ],
+    "durable_write_channels": [],
+    "effects": 2,
+    "effects_before_crash": 0,
+    "fault": "crash",
+    "final": {
+     "log": [
+      "h#2",
+      "b ok"
+     ]
+    },
+    "first_errors": [
+     "RuntimeError"
+    ],
+    "k": 1,
+    "mode": "async",
+    "reached": true,
+    "resume_errors": [
+     "RuntimeError"
+    ]
+   },
+   {
+    "call": "put:step0",
+    "completed": true,
+    "durable_steps": [
+     -1
+    ],
+    "durable_write_channels": [
+     "branch:to:a",
+     "branch:to:b",
+     "log"
+    ],
+    "effects": 2,
+    "effects_before_crash": 0,
+    "fault": "crash",
+    "final": {
+     "log": [
+      "h#2",
+      "b ok"
+     ]
+    },
+    "first_errors": [
+     "RuntimeError"
+    ],
+    "k": 2,
+    "mode": "async",
+    "reached": true,
+    "resume_errors": [
+     "RuntimeError"
+    ]
+   },
+   {
+    "call": "put_writes:__error__,__error_source_node__",
+    "completed": true,
+    "durable_steps": [
+     -1,
+     0
+    ],
+    "durable_write_channels": [
+     "branch:to:a",
+     "branch:to:b",
+     "log"
+    ],
+    "effects": 1,
+    "effects_before_crash": 0,
+    "fault": "crash",
+    "final": {
+     "log": [
+      "h#1",
+      "b ok"
+     ]
+    },
+    "first_errors": [
+     "RuntimeError"
+    ],
+    "k": 3,
+    "mode": "async",
+    "reached": true,
+    "resume_errors": []
+   },
+   {
+    "call": "put_writes:__error__",
+    "completed": true,
+    "durable_steps": [
+     -1,
+     0
+    ],
+    "durable_write_channels": [
+     "__error__",
+     "__error_source_node__",
+     "branch:to:a",
+     "branch:to:b",
+     "log"
+    ],
+    "effects": 1,
+    "effects_before_crash": 0,
+    "fault": "crash",
+    "final": {
+     "log": [
+      "h#1",
+      "b ok"
+     ]
+    },
+    "first_errors": [
+     "RuntimeError"
+    ],
+    "k": 4,
+    "mode": "async",
+    "reached": true,
+    "resume_errors": []
+   },
+   {
+    "call": "put_writes:log",
+    "completed": true,
+    "durable_steps": [
+     -1,
+     0
+    ],
+    "durable_write_channels": [
+     "__error__",
+     "__error_source_node__",
+     "branch:to:a",
+     "branch:to:b",
+     "log"
+    ],
+    "effects": 2,
+    "effects_before_crash": 1,
+    "fault": "crash",
+    "final": {
+     "log": [
+      "h#2",
+      "b ok"
+     ]
+    },
+    "first_errors": [
+     "RuntimeError"
+    ],
+    "k": 5,
+    "mode": "async",
+    "reached": true,
+    "resume_errors": []
+   },
+   {
+    "call": "put_writes:log",
+    "completed": true,
+    "durable_steps": [
+     -1,
+     0
+    ],
+    "durable_write_channels": [
+     "__error__",
+     "__error_source_node__",
+     "branch:to:a",
+     "branch:to:b",
+     "log"
+    ],
+    "effects": 2,
+    "effects_before_crash": 1,
+    "fault": "crash",
+    "final": {
+     "log": [
+      "h#2",
+      "b ok"
+     ]
+    },
+    "first_errors": [
+     "RuntimeError",
+     "SimulatedCrash"
+    ],
+    "k": 6,
+    "mode": "async",
+    "reached": true,
+    "resume_errors": []
+   },
+   {
+    "call": "put_writes:log",
+    "completed": true,
+    "durable_steps": [
+     -1,
+     0
+    ],
+    "durable_write_channels": [
+     "__error__",
+     "__error_source_node__",
+     "branch:to:a",
+     "branch:to:b",
+     "log"
+    ],
+    "effects": 3,
+    "effects_before_crash": 2,
+    "fault": "crash",
+    "final": {
+     "log": [
+      "h#3",
+      "b ok"
+     ]
+    },
+    "first_errors": [
+     "RuntimeError",
+     "SimulatedCrash"
+    ],
+    "k": 7,
+    "mode": "async",
+    "reached": true,
+    "resume_errors": []
+   },
+   {
+    "call": "put:step1",
+    "completed": true,
+    "durable_steps": [
+     -1,
+     0
+    ],
+    "durable_write_channels": [
+     "__error__",
+     "__error_source_node__",
+     "branch:to:a",
+     "branch:to:b",
+     "log"
+    ],
+    "effects": 3,
+    "effects_before_crash": 2,
+    "fault": "crash",
+    "final": {
+     "log": [
+      "h#3",
+      "b ok"
+     ]
+    },
+    "first_errors": [
+     "RuntimeError",
+     "SimulatedCrash"
+    ],
+    "k": 8,
+    "mode": "async",
+    "reached": true,
+    "resume_errors": []
+   }
+  ]
+ },
+ "handler/async/fail": {
+  "baseline": {
+   "calls": [
+    "put:step-1",
+    "put_writes:branch:to:a,branch:to:b,log",
+    "put:step0",
+    "put_writes:__error__,__error_source_node__",
+    "put_writes:__error__",
+    "put_writes:log",
+    "put_writes:log",
+    "put_writes:log",
+    "put:step1"
+   ],
+   "completed": true,
+   "effects": 2,
+   "errors": [
+    "RuntimeError"
+   ],
+   "fault": "none",
+   "final": {
+    "log": [
+     "h#2",
+     "b ok"
+    ]
+   },
+   "k": null,
+   "mode": "async"
+  },
+  "cells": [
+   {
+    "call": null,
+    "calls": [
+     "put:step-1",
+     "put_writes:branch:to:a,branch:to:b,log",
+     "put:step0",
+     "put_writes:__error__,__error_source_node__",
+     "put_writes:__error__",
+     "put_writes:log",
+     "put_writes:log",
+     "put_writes:log",
+     "put:step1"
+    ],
+    "completed": true,
+    "effects": 2,
+    "errors": [
+     "RuntimeError"
+    ],
+    "fault": "fail",
+    "final": {
+     "log": [
+      "h#2",
+      "b ok"
+     ]
+    },
+    "k": 0,
+    "mode": "async",
+    "reached": false
+   },
+   {
+    "call": "put_writes:branch:to:a,branch:to:b,log",
+    "calls": [
+     "put:step-1",
+     "put_writes:branch:to:a,branch:to:b,log",
+     "put:step0",
+     "put_writes:__error__,__error_source_node__",
+     "put_writes:__error__",
+     "put_writes:log",
+     "put_writes:log",
+     "put_writes:log",
+     "put:step1"
+    ],
+    "completed": true,
+    "effects": 2,
+    "errors": [
+     "RuntimeError"
+    ],
+    "fault": "fail",
+    "final": {
+     "log": [
+      "h#2",
+      "b ok"
+     ]
+    },
+    "k": 1,
+    "mode": "async",
+    "reached": true
+   },
+   {
+    "call": null,
+    "calls": [
+     "put:step-1",
+     "put_writes:branch:to:a,branch:to:b,log",
+     "put:step0",
+     "put_writes:__error__,__error_source_node__",
+     "put_writes:__error__",
+     "put_writes:log",
+     "put_writes:log",
+     "put_writes:log",
+     "put:step1"
+    ],
+    "completed": true,
+    "effects": 2,
+    "errors": [
+     "RuntimeError"
+    ],
+    "fault": "fail",
+    "final": {
+     "log": [
+      "h#2",
+      "b ok"
+     ]
+    },
+    "k": 2,
+    "mode": "async",
+    "reached": false
+   },
+   {
+    "call": "put_writes:__error__,__error_source_node__",
+    "calls": [
+     "put:step-1",
+     "put_writes:branch:to:a,branch:to:b,log",
+     "put:step0",
+     "put_writes:__error__,__error_source_node__",
+     "put_writes:__error__",
+     "put_writes:log",
+     "put_writes:__error__,__error_source_node__",
+     "put_writes:log",
+     "put_writes:log",
+     "put:step1"
+    ],
+    "completed": true,
+    "effects": 2,
+    "errors": [
+     "RuntimeError"
+    ],
+    "fault": "fail",
+    "final": {
+     "log": [
+      "h#2",
+      "b ok"
+     ]
+    },
+    "k": 3,
+    "mode": "async",
+    "reached": true
+   },
+   {
+    "call": "put_writes:__error__",
+    "calls": [
+     "put:step-1",
+     "put_writes:branch:to:a,branch:to:b,log",
+     "put:step0",
+     "put_writes:__error__,__error_source_node__",
+     "put_writes:__error__",
+     "put_writes:log",
+     "put_writes:log",
+     "put_writes:log",
+     "put:step1"
+    ],
+    "completed": true,
+    "effects": 2,
+    "errors": [
+     "RuntimeError"
+    ],
+    "fault": "fail",
+    "final": {
+     "log": [
+      "h#2",
+      "b ok"
+     ]
+    },
+    "k": 4,
+    "mode": "async",
+    "reached": true
+   },
+   {
+    "call": "put_writes:log",
+    "calls": [
+     "put:step-1",
+     "put_writes:branch:to:a,branch:to:b,log",
+     "put:step0",
+     "put_writes:__error__,__error_source_node__",
+     "put_writes:__error__",
+     "put_writes:log",
+     "put_writes:log",
+     "put_writes:log",
+     "put:step1"
+    ],
+    "completed": true,
+    "effects": 2,
+    "errors": [
+     "RuntimeError"
+    ],
+    "fault": "fail",
+    "final": {
+     "log": [
+      "h#2",
+      "b ok"
+     ]
+    },
+    "k": 5,
+    "mode": "async",
+    "reached": true
+   },
+   {
+    "call": "put_writes:log",
+    "calls": [
+     "put:step-1",
+     "put_writes:branch:to:a,branch:to:b,log",
+     "put:step0",
+     "put_writes:__error__,__error_source_node__",
+     "put_writes:__error__",
+     "put_writes:log",
+     "put_writes:log",
+     "put_writes:log",
+     "put:step1"
+    ],
+    "completed": true,
+    "effects": 2,
+    "errors": [
+     "RuntimeError",
+     "WriteFailed"
+    ],
+    "fault": "fail",
+    "final": {
+     "log": [
+      "h#2",
+      "b ok"
+     ]
+    },
+    "k": 6,
+    "mode": "async",
+    "reached": true
+   },
+   {
+    "call": "put_writes:log",
+    "calls": [
+     "put:step-1",
+     "put_writes:branch:to:a,branch:to:b,log",
+     "put:step0",
+     "put_writes:__error__,__error_source_node__",
+     "put_writes:__error__",
+     "put_writes:log",
+     "put_writes:log",
+     "put_writes:log",
+     "put:step1"
+    ],
+    "completed": true,
+    "effects": 2,
+    "errors": [
+     "RuntimeError",
+     "WriteFailed"
+    ],
+    "fault": "fail",
+    "final": {
+     "log": [
+      "h#2",
+      "b ok"
+     ]
+    },
+    "k": 7,
+    "mode": "async",
+    "reached": true
+   },
+   {
+    "call": null,
+    "calls": [
+     "put:step-1",
+     "put_writes:branch:to:a,branch:to:b,log",
+     "put:step0",
+     "put_writes:__error__,__error_source_node__",
+     "put_writes:__error__",
+     "put_writes:log",
+     "put_writes:log",
+     "put_writes:log",
+     "put:step1"
+    ],
+    "completed": true,
+    "effects": 2,
+    "errors": [
+     "RuntimeError"
+    ],
+    "fault": "fail",
+    "final": {
+     "log": [
+      "h#2",
+      "b ok"
+     ]
+    },
+    "k": 8,
+    "mode": "async",
+    "reached": false
+   }
+  ]
+ },
+ "handler/exit/crash": {
+  "baseline": {
+   "calls": [
+    "put:step0",
+    "put_writes:__error__,__error_source_node__",
+    "put_writes:__error__",
+    "put_writes:log",
+    "put:step1"
+   ],
+   "completed": true,
+   "effects": 2,
+   "errors": [
+    "RuntimeError"
+   ],
+   "fault": "none",
+   "final": {
+    "log": [
+     "h#2",
+     "b ok"
+    ]
+   },
+   "k": null,
+   "mode": "exit"
+  },
+  "cells": [
+   {
+    "call": "put:step0",
+    "completed": true,
+    "durable_steps": [],
+    "durable_write_channels": [],
+    "effects": 2,
+    "effects_before_crash": 1,
+    "fault": "crash",
+    "final": {
+     "log": [
+      "h#2",
+      "b ok"
+     ]
+    },
+    "first_errors": [
+     "RuntimeError"
+    ],
+    "k": 0,
+    "mode": "exit",
+    "reached": true,
+    "resume_errors": []
+   },
+   {
+    "call": "put_writes:__error__,__error_source_node__",
+    "completed": true,
+    "durable_steps": [
+     0
+    ],
+    "durable_write_channels": [],
+    "effects": 2,
+    "effects_before_crash": 1,
+    "fault": "crash",
+    "final": {
+     "log": [
+      "h#2",
+      "b ok"
+     ]
+    },
+    "first_errors": [
+     "RuntimeError"
+    ],
+    "k": 1,
+    "mode": "exit",
+    "reached": true,
+    "resume_errors": []
+   },
+   {
+    "call": "put_writes:__error__",
+    "completed": true,
+    "durable_steps": [
+     0
+    ],
+    "durable_write_channels": [
+     "__error__",
+     "__error_source_node__"
+    ],
+    "effects": 2,
+    "effects_before_crash": 1,
+    "fault": "crash",
+    "final": {
+     "log": [
+      "h#2",
+      "b ok"
+     ]
+    },
+    "first_errors": [
+     "RuntimeError"
+    ],
+    "k": 2,
+    "mode": "exit",
+    "reached": true,
+    "resume_errors": []
+   },
+   {
+    "call": "put_writes:log",
+    "completed": true,
+    "durable_steps": [
+     0
+    ],
+    "durable_write_channels": [
+     "__error__",
+     "__error_source_node__"
+    ],
+    "effects": 2,
+    "effects_before_crash": 1,
+    "fault": "crash",
+    "final": {
+     "log": [
+      "h#2",
+      "b ok"
+     ]
+    },
+    "first_errors": [
+     "RuntimeError"
+    ],
+    "k": 3,
+    "mode": "exit",
+    "reached": true,
+    "resume_errors": []
+   },
+   {
+    "call": "put:step1",
+    "completed": true,
+    "durable_steps": [
+     0
+    ],
+    "durable_write_channels": [
+     "__error__",
+     "__error_source_node__",
+     "log"
+    ],
+    "effects": 3,
+    "effects_before_crash": 2,
+    "fault": "crash",
+    "final": {
+     "log": [
+      "h#3",
+      "b ok"
+     ]
+    },
+    "first_errors": [
+     "RuntimeError",
+     "SimulatedCrash"
+    ],
+    "k": 4,
+    "mode": "exit",
+    "reached": true,
+    "resume_errors": []
+   }
+  ]
+ },
+ "handler/exit/fail": {
+  "baseline": {
+   "calls": [
+    "put:step0",
+    "put_writes:__error__,__error_source_node__",
+    "put_writes:__error__",
+    "put_writes:log",
+    "put:step1"
+   ],
+   "completed": true,
+   "effects": 2,
+   "errors": [
+    "RuntimeError"
+   ],
+   "fault": "none",
+   "final": {
+    "log": [
+     "h#2",
+     "b ok"
+    ]
+   },
+   "k": null,
+   "mode": "exit"
+  },
+  "cells": [
+   {
+    "call": null,
+    "calls": [
+     "put:step0",
+     "put_writes:__error__,__error_source_node__",
+     "put_writes:__error__",
+     "put_writes:log",
+     "put:step1"
+    ],
+    "completed": true,
+    "effects": 2,
+    "errors": [
+     "RuntimeError"
+    ],
+    "fault": "fail",
+    "final": {
+     "log": [
+      "h#2",
+      "b ok"
+     ]
+    },
+    "k": 0,
+    "mode": "exit",
+    "reached": false
+   },
+   {
+    "call": "put_writes:__error__,__error_source_node__",
+    "calls": [
+     "put:step0",
+     "put_writes:__error__,__error_source_node__",
+     "put_writes:__error__",
+     "put_writes:log",
+     "put:step1"
+    ],
+    "completed": true,
+    "effects": 2,
+    "errors": [
+     "RuntimeError"
+    ],
+    "fault": "fail",
+    "final": {
+     "log": [
+      "h#2",
+      "b ok"
+     ]
+    },
+    "k": 1,
+    "mode": "exit",
+    "reached": true
+   },
+   {
+    "call": "put_writes:__error__",
+    "calls": [
+     "put:step0",
+     "put_writes:__error__,__error_source_node__",
+     "put_writes:__error__",
+     "put_writes:log",
+     "put:step1"
+    ],
+    "completed": true,
+    "effects": 2,
+    "errors": [
+     "RuntimeError"
+    ],
+    "fault": "fail",
+    "final": {
+     "log": [
+      "h#2",
+      "b ok"
+     ]
+    },
+    "k": 2,
+    "mode": "exit",
+    "reached": true
+   },
+   {
+    "call": "put_writes:log",
+    "calls": [
+     "put:step0",
+     "put_writes:__error__,__error_source_node__",
+     "put_writes:__error__",
+     "put_writes:log",
+     "put:step1"
+    ],
+    "completed": true,
+    "effects": 2,
+    "errors": [
+     "RuntimeError"
+    ],
+    "fault": "fail",
+    "final": {
+     "log": [
+      "h#2",
+      "b ok"
+     ]
+    },
+    "k": 3,
+    "mode": "exit",
+    "reached": true
+   },
+   {
+    "call": null,
+    "calls": [
+     "put:step0",
+     "put_writes:__error__,__error_source_node__",
+     "put_writes:__error__",
+     "put_writes:log",
+     "put:step1"
+    ],
+    "completed": true,
+    "effects": 2,
+    "errors": [
+     "RuntimeError"
+    ],
+    "fault": "fail",
+    "final": {
+     "log": [
+      "h#2",
+      "b ok"
+     ]
+    },
+    "k": 4,
+    "mode": "exit",
+    "reached": false
+   }
+  ]
+ },
+ "handler/sync/crash": {
+  "baseline": {
+   "calls": [
+    "put:step-1",
+    "put_writes:branch:to:a,branch:to:b,log",
+    "put:step0",
+    "put_writes:__error__,__error_source_node__",
+    "put_writes:__error__",
+    "put_writes:log",
+    "put_writes:log",
+    "put_writes:log",
+    "put:step1"
+   ],
+   "completed": true,
+   "effects": 2,
+   "errors": [
+    "RuntimeError"
+   ],
+   "fault": "none",
+   "final": {
+    "log": [
+     "h#2",
+     "b ok"
+    ]
+   },
+   "k": null,
+   "mode": "sync"
+  },
+  "cells": [
+   {
+    "call": "put:step-1",
+    "completed": true,
+    "durable_steps": [],
+    "durable_write_channels": [],
+    "effects": 2,
+    "effects_before_crash": 0,
+    "fault": "crash",
+    "final": {
+     "log": [
+      "h#2",
+      "b ok"
+     ]
+    },
+    "first_errors": [
+     "SimulatedCrash"
+    ],
+    "k": 0,
+    "mode": "sync",
+    "reached": true,
+    "resume_errors": [
+     "RuntimeError"
+    ]
+   },
+   {
+    "call": "put_writes:branch:to:a,branch:to:b,log",
+    "completed": true,
+    "durable_steps": [
+     -1
+    ],
+    "durable_write_channels": [],
+    "effects": 2,
+    "effects_before_crash": 0,
+    "fault": "crash",
+    "final": {
+     "log": [
+      "h#2",
+      "b ok"
+     ]
+    },
+    "first_errors": [
+     "SimulatedCrash"
+    ],
+    "k": 1,
+    "mode": "sync",
+    "reached": true,
+    "resume_errors": [
+     "RuntimeError"
+    ]
+   },
+   {
+    "call": "put:step0",
+    "completed": true,
+    "durable_steps": [
+     -1
+    ],
+    "durable_write_channels": [
+     "branch:to:a",
+     "branch:to:b",
+     "log"
+    ],
+    "effects": 2,
+    "effects_before_crash": 0,
+    "fault": "crash",
+    "final": {
+     "log": [
+      "h#2",
+      "b ok"
+     ]
+    },
+    "first_errors": [
+     "SimulatedCrash"
+    ],
+    "k": 2,
+    "mode": "sync",
+    "reached": true,
+    "resume_errors": [
+     "RuntimeError"
+    ]
+   },
+   {
+    "call": "put_writes:__error__,__error_source_node__",
+    "completed": true,
+    "durable_steps": [
+     -1,
+     0
+    ],
+    "durable_write_channels": [
+     "branch:to:a",
+     "branch:to:b",
+     "log"
+    ],
+    "effects": 1,
+    "effects_before_crash": 0,
+    "fault": "crash",
+    "final": {
+     "log": [
+      "h#1",
+      "b ok"
+     ]
+    },
+    "first_errors": [
+     "RuntimeError"
+    ],
+    "k": 3,
+    "mode": "sync",
+    "reached": true,
+    "resume_errors": []
+   },
+   {
+    "call": "put_writes:__error__",
+    "completed": true,
+    "durable_steps": [
+     -1,
+     0
+    ],
+    "durable_write_channels": [
+     "__error__",
+     "__error_source_node__",
+     "branch:to:a",
+     "branch:to:b",
+     "log"
+    ],
+    "effects": 1,
+    "effects_before_crash": 0,
+    "fault": "crash",
+    "final": {
+     "log": [
+      "h#1",
+      "b ok"
+     ]
+    },
+    "first_errors": [
+     "RuntimeError"
+    ],
+    "k": 4,
+    "mode": "sync",
+    "reached": true,
+    "resume_errors": []
+   },
+   {
+    "call": "put_writes:log",
+    "completed": true,
+    "durable_steps": [
+     -1,
+     0
+    ],
+    "durable_write_channels": [
+     "__error__",
+     "__error_source_node__",
+     "branch:to:a",
+     "branch:to:b",
+     "log"
+    ],
+    "effects": 2,
+    "effects_before_crash": 1,
+    "fault": "crash",
+    "final": {
+     "log": [
+      "h#2",
+      "b ok"
+     ]
+    },
+    "first_errors": [
+     "RuntimeError"
+    ],
+    "k": 5,
+    "mode": "sync",
+    "reached": true,
+    "resume_errors": []
+   },
+   {
+    "call": "put_writes:log",
+    "completed": true,
+    "durable_steps": [
+     -1,
+     0
+    ],
+    "durable_write_channels": [
+     "__error__",
+     "__error_source_node__",
+     "branch:to:a",
+     "branch:to:b",
+     "log"
+    ],
+    "effects": 2,
+    "effects_before_crash": 1,
+    "fault": "crash",
+    "final": {
+     "log": [
+      "h#2",
+      "b ok"
+     ]
+    },
+    "first_errors": [
+     "RuntimeError",
+     "SimulatedCrash"
+    ],
+    "k": 6,
+    "mode": "sync",
+    "reached": true,
+    "resume_errors": []
+   },
+   {
+    "call": "put_writes:log",
+    "completed": true,
+    "durable_steps": [
+     -1,
+     0
+    ],
+    "durable_write_channels": [
+     "__error__",
+     "__error_source_node__",
+     "branch:to:a",
+     "branch:to:b",
+     "log"
+    ],
+    "effects": 3,
+    "effects_before_crash": 2,
+    "fault": "crash",
+    "final": {
+     "log": [
+      "h#3",
+      "b ok"
+     ]
+    },
+    "first_errors": [
+     "RuntimeError",
+     "SimulatedCrash"
+    ],
+    "k": 7,
+    "mode": "sync",
+    "reached": true,
+    "resume_errors": []
+   },
+   {
+    "call": "put:step1",
+    "completed": true,
+    "durable_steps": [
+     -1,
+     0
+    ],
+    "durable_write_channels": [
+     "__error__",
+     "__error_source_node__",
+     "branch:to:a",
+     "branch:to:b",
+     "log"
+    ],
+    "effects": 3,
+    "effects_before_crash": 2,
+    "fault": "crash",
+    "final": {
+     "log": [
+      "h#3",
+      "b ok"
+     ]
+    },
+    "first_errors": [
+     "RuntimeError",
+     "SimulatedCrash"
+    ],
+    "k": 8,
+    "mode": "sync",
+    "reached": true,
+    "resume_errors": []
+   }
+  ]
+ },
+ "handler/sync/fail": {
+  "baseline": {
+   "calls": [
+    "put:step-1",
+    "put_writes:branch:to:a,branch:to:b,log",
+    "put:step0",
+    "put_writes:__error__,__error_source_node__",
+    "put_writes:__error__",
+    "put_writes:log",
+    "put_writes:log",
+    "put_writes:log",
+    "put:step1"
+   ],
+   "completed": true,
+   "effects": 2,
+   "errors": [
+    "RuntimeError"
+   ],
+   "fault": "none",
+   "final": {
+    "log": [
+     "h#2",
+     "b ok"
+    ]
+   },
+   "k": null,
+   "mode": "sync"
+  },
+  "cells": [
+   {
+    "call": null,
+    "calls": [
+     "put:step-1",
+     "put_writes:branch:to:a,branch:to:b,log",
+     "put:step0",
+     "put_writes:__error__,__error_source_node__",
+     "put_writes:__error__",
+     "put_writes:log",
+     "put_writes:log",
+     "put_writes:log",
+     "put:step1"
+    ],
+    "completed": true,
+    "effects": 2,
+    "errors": [
+     "RuntimeError"
+    ],
+    "fault": "fail",
+    "final": {
+     "log": [
+      "h#2",
+      "b ok"
+     ]
+    },
+    "k": 0,
+    "mode": "sync",
+    "reached": false
+   },
+   {
+    "call": "put_writes:branch:to:a,branch:to:b,log",
+    "calls": [
+     "put:step-1",
+     "put_writes:branch:to:a,branch:to:b,log",
+     "put:step0",
+     "put_writes:__error__,__error_source_node__",
+     "put_writes:__error__",
+     "put_writes:log",
+     "put_writes:log",
+     "put_writes:log",
+     "put:step1"
+    ],
+    "completed": true,
+    "effects": 2,
+    "errors": [
+     "RuntimeError"
+    ],
+    "fault": "fail",
+    "final": {
+     "log": [
+      "h#2",
+      "b ok"
+     ]
+    },
+    "k": 1,
+    "mode": "sync",
+    "reached": true
+   },
+   {
+    "call": null,
+    "calls": [
+     "put:step-1",
+     "put_writes:branch:to:a,branch:to:b,log",
+     "put:step0",
+     "put_writes:__error__,__error_source_node__",
+     "put_writes:__error__",
+     "put_writes:log",
+     "put_writes:log",
+     "put_writes:log",
+     "put:step1"
+    ],
+    "completed": true,
+    "effects": 2,
+    "errors": [
+     "RuntimeError"
+    ],
+    "fault": "fail",
+    "final": {
+     "log": [
+      "h#2",
+      "b ok"
+     ]
+    },
+    "k": 2,
+    "mode": "sync",
+    "reached": false
+   },
+   {
+    "call": "put_writes:__error__,__error_source_node__",
+    "calls": [
+     "put:step-1",
+     "put_writes:branch:to:a,branch:to:b,log",
+     "put:step0",
+     "put_writes:__error__,__error_source_node__",
+     "put_writes:__error__",
+     "put_writes:log",
+     "put_writes:__error__,__error_source_node__",
+     "put_writes:log",
+     "put_writes:log",
+     "put:step1"
+    ],
+    "completed": true,
+    "effects": 2,
+    "errors": [
+     "RuntimeError"
+    ],
+    "fault": "fail",
+    "final": {
+     "log": [
+      "h#2",
+      "b ok"
+     ]
+    },
+    "k": 3,
+    "mode": "sync",
+    "reached": true
+   },
+   {
+    "call": "put_writes:__error__",
+    "calls": [
+     "put:step-1",
+     "put_writes:branch:to:a,branch:to:b,log",
+     "put:step0",
+     "put_writes:__error__,__error_source_node__",
+     "put_writes:__error__",
+     "put_writes:log",
+     "put_writes:log",
+     "put_writes:log",
+     "put:step1"
+    ],
+    "completed": true,
+    "effects": 2,
+    "errors": [
+     "RuntimeError"
+    ],
+    "fault": "fail",
+    "final": {
+     "log": [
+      "h#2",
+      "b ok"
+     ]
+    },
+    "k": 4,
+    "mode": "sync",
+    "reached": true
+   },
+   {
+    "call": "put_writes:log",
+    "calls": [
+     "put:step-1",
+     "put_writes:branch:to:a,branch:to:b,log",
+     "put:step0",
+     "put_writes:__error__,__error_source_node__",
+     "put_writes:__error__",
+     "put_writes:log",
+     "put_writes:log",
+     "put_writes:log",
+     "put:step1"
+    ],
+    "completed": true,
+    "effects": 2,
+    "errors": [
+     "RuntimeError"
+    ],
+    "fault": "fail",
+    "final": {
+     "log": [
+      "h#2",
+      "b ok"
+     ]
+    },
+    "k": 5,
+    "mode": "sync",
+    "reached": true
+   },
+   {
+    "call": "put_writes:log",
+    "calls": [
+     "put:step-1",
+     "put_writes:branch:to:a,branch:to:b,log",
+     "put:step0",
+     "put_writes:__error__,__error_source_node__",
+     "put_writes:__error__",
+     "put_writes:log",
+     "put_writes:log",
+     "put_writes:log",
+     "put:step1"
+    ],
+    "completed": true,
+    "effects": 2,
+    "errors": [
+     "RuntimeError",
+     "WriteFailed"
+    ],
+    "fault": "fail",
+    "final": {
+     "log": [
+      "h#2",
+      "b ok"
+     ]
+    },
+    "k": 6,
+    "mode": "sync",
+    "reached": true
+   },
+   {
+    "call": "put_writes:log",
+    "calls": [
+     "put:step-1",
+     "put_writes:branch:to:a,branch:to:b,log",
+     "put:step0",
+     "put_writes:__error__,__error_source_node__",
+     "put_writes:__error__",
+     "put_writes:log",
+     "put_writes:log",
+     "put_writes:log",
+     "put:step1"
+    ],
+    "completed": true,
+    "effects": 2,
+    "errors": [
+     "RuntimeError",
+     "WriteFailed"
+    ],
+    "fault": "fail",
+    "final": {
+     "log": [
+      "h#2",
+      "b ok"
+     ]
+    },
+    "k": 7,
+    "mode": "sync",
+    "reached": true
+   },
+   {
+    "call": null,
+    "calls": [
+     "put:step-1",
+     "put_writes:branch:to:a,branch:to:b,log",
+     "put:step0",
+     "put_writes:__error__,__error_source_node__",
+     "put_writes:__error__",
+     "put_writes:log",
+     "put_writes:log",
+     "put_writes:log",
+     "put:step1"
+    ],
+    "completed": true,
+    "effects": 2,
+    "errors": [
+     "RuntimeError"
+    ],
+    "fault": "fail",
+    "final": {
+     "log": [
+      "h#2",
+      "b ok"
+     ]
+    },
+    "k": 8,
+    "mode": "sync",
+    "reached": false
+   }
+  ]
+ }
+}

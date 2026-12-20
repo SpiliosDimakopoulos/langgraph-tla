@@ -11,13 +11,35 @@ index k it either
   a put at k is left alone), the run goes on as the library decides, and the
   same saver resumes the thread.
 
+The enumeration is one mixin, EnumSaver, over the saver class of a backend.
+A backend says how to copy what is durable (freeze), how a fresh saver opens
+that copy (restarted) and what the copy holds (durable_summary):
+
+- memory: InMemorySaver, a deep copy of its dicts;
+- sqlite: SqliteSaver on a file per run. It commits inside every put and
+  put_writes (checkpoint/sqlite/__init__.py L200-207), so the copy is taken
+  through a second connection, which sees committed rows only, with the
+  backup API.
+
+In async mode the saver calls run in the background while the nodes run, so
+which comes first is a race that a slower store settles differently. Saver
+calls and node runs are therefore events that take turns in a given order
+(take_turn); tests/test_crashpoints.py gives every saver the order the
+memory saver took.
+
 Nothing here judges the outcome. It records side-effect counts, which calls
 ran, what the frozen store held and what the caller saw.
 """
+import contextlib
 import copy
+import json
+import os
+import sqlite3
+import tempfile
 import threading
 
 from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.checkpoint.sqlite import SqliteSaver
 
 
 class SimulatedCrash(Exception):
@@ -28,44 +50,84 @@ class WriteFailed(OSError):
     pass
 
 
-class EnumSaver(InMemorySaver):
-    def __init__(self, fault=None, k=None):
-        super().__init__()
+WAIT = 5
+
+
+class EnumSaver:
+    def arm(self, fault, k, order):
         self.fault = fault
         self.k = k
+        self.order = order
         self.calls = []
+        self.events = []
         self.snapshot = None
         self.dead = False
         self.failed_call = None
-        self.lock = threading.RLock()
+        # SqliteSaver keeps a lock of its own in self.lock
+        self.turn = threading.Condition()
+        self.opened = contextlib.ExitStack()
         self.counter = None
         self.counter_at_crash = None
 
-    def _enter(self, kind, detail):
-        with self.lock:
-            if self.dead:
-                raise SimulatedCrash("process already dead")
-            i = len(self.calls)
-            self.calls.append(f"{kind}:{detail}")
-            if i == self.k and self.fault == "crash":
-                self.snapshot = copy.deepcopy((self.storage, self.writes, self.blobs))
-                self.counter_at_crash = dict(self.counter or {})
-                self.dead = True
-                raise SimulatedCrash(f"crash at call {i} ({kind})")
-            if i == self.k and self.fault == "fail" and kind == "put_writes":
-                self.failed_call = self.calls[-1]
-                raise WriteFailed(f"put_writes failed at call {i}")
+    def take_turn(self, event):
+        """Wait until event is next in self.order; past its end events come as they do.
+
+        The caller holds self.turn until the event has taken effect.
+        """
+        assert self.turn.wait_for(lambda: self.dead or len(self.events) >= len(self.order)
+                                  or self.order[len(self.events)] == event, WAIT), \
+            f"{event} never got its turn after {self.events}"
+        if not self.dead:
+            self.events.append(event)
+            self.turn.notify_all()
+
+    def _enter(self, call):
+        self.take_turn(call)
+        if self.dead:
+            raise SimulatedCrash("process already dead")
+        i = len(self.calls)
+        self.calls.append(call)
+        if i == self.k and self.fault == "crash":
+            self.counter_at_crash = dict(self.counter)
+            self.snapshot = self.freeze()
+            self.dead = True
+            raise SimulatedCrash(f"crash at {call}, call {i}")
+        if i == self.k and self.fault == "fail" and call.startswith("put_writes"):
+            self.failed_call = call
+            raise WriteFailed(f"put_writes failed at call {i}")
 
     def put_writes(self, config, writes, task_id, task_path=""):
         chans = ",".join(sorted({c for c, _ in writes}))
-        self._enter("put_writes", chans)
-        with self.lock:
+        with self.turn:
+            self._enter(f"put_writes:{chans}")
             return super().put_writes(config, writes, task_id, task_path)
 
     def put(self, config, checkpoint, metadata, new_versions):
-        self._enter("put", f"step{metadata.get('step')}")
-        with self.lock:
+        with self.turn:
+            self._enter(f"put:step{metadata.get('step')}")
             return super().put(config, checkpoint, metadata, new_versions)
+
+
+class Effects(dict):
+    """Runs per node. A run takes its turn among the saver calls of its process."""
+
+    def __init__(self, saver):
+        super().__init__(charge=0, a=0, b=0, h=0)
+        self.saver = saver
+
+    def __setitem__(self, node, runs):
+        with self.saver.turn:
+            self.saver.take_turn(f"node:{node}")
+            super().__setitem__(node, runs)
+
+
+class MemoryEnum(EnumSaver, InMemorySaver):
+    def __init__(self, fault, k, order):
+        super().__init__()
+        self.arm(fault, k, order)
+
+    def freeze(self):
+        return copy.deepcopy((self.storage, self.writes, self.blobs))
 
     def restarted(self):
         s = InMemorySaver()
@@ -90,6 +152,39 @@ class EnumSaver(InMemorySaver):
         return sorted(s for s in steps if s is not None), sorted(set(chans))
 
 
+class SqliteEnum(EnumSaver, SqliteSaver):
+    def __init__(self, fault, k, order):
+        self.arm(fault, k, order)
+        self.folder = self.opened.enter_context(tempfile.TemporaryDirectory())
+        self.path = os.path.join(self.folder, "live.sqlite")
+        super().__init__(self.connect(self.path))
+
+    def connect(self, path):
+        conn = sqlite3.connect(path, check_same_thread=False)
+        self.opened.callback(conn.close)
+        return conn
+
+    def freeze(self):
+        frozen = os.path.join(self.folder, "frozen.sqlite")
+        with contextlib.closing(sqlite3.connect(self.path)) as src, \
+                contextlib.closing(sqlite3.connect(frozen)) as dst:
+            src.backup(dst)
+        return frozen
+
+    def restarted(self):
+        return SqliteSaver(self.connect(self.snapshot))
+
+    def durable_summary(self):
+        with contextlib.closing(sqlite3.connect(self.snapshot)) as conn:
+            steps = [json.loads(m)["step"] for (m,) in
+                     conn.execute("SELECT metadata FROM checkpoints")]
+            chans = [c for (c,) in conn.execute("SELECT DISTINCT channel FROM writes")]
+        return sorted(steps), sorted(chans)
+
+
+SAVERS = {"memory": MemoryEnum, "sqlite": SqliteEnum}
+
+
 def _invoke_all(graph, first_input, cfg, mode, saver=None, attempts=3):
     """Invoke, then resume with None until a run returns or attempts run out.
 
@@ -108,37 +203,41 @@ def _invoke_all(graph, first_input, cfg, mode, saver=None, attempts=3):
     return errors, None
 
 
-def run_cell(factory, first_input, counter_key, mode, fault=None, k=None):
-    """One run with an optional fault at call k; returns an observation dict."""
-    counter = {"charge": 0, "a": 0, "b": 0, "h": 0}
+def run_cell(backend, factory, first_input, counter_key, mode, fault=None, k=None, order=()):
+    """One run with an optional fault at call k; returns an observation dict and its events.
+
+    Events are the saver calls and node runs of the first process, in the order
+    they took effect. They follow the given order for as long as it lasts.
+    """
     cfg = {"configurable": {"thread_id": "t"}}
-    saver = EnumSaver(fault, k)
-    saver.counter = counter
-    graph = factory(counter, saver)
-    obs = {"mode": mode, "fault": fault or "none", "k": k}
-    if fault == "crash":
-        first_errs, _ = _invoke_all(graph, first_input, cfg, mode, saver)
-        if saver.snapshot is None:
-            obs.update(reached=False, calls=saver.calls)
-            return obs
-        # effects of the dead process after the crash instant never happened
-        before = saver.counter_at_crash[counter_key]
-        after = dict(saver.counter_at_crash)
-        steps, chans = saver.durable_summary()
-        errs, out = _invoke_all(factory(after, saver.restarted()), first_input
-                                if not steps else None, cfg, mode)
-        obs.update(reached=True, call=saver.calls[k], first_errors=first_errs,
-                   effects_before_crash=before, effects=after[counter_key],
-                   durable_steps=steps, durable_write_channels=chans,
-                   resume_errors=errs, completed=out is not None, final=out)
-        return obs
-    if fault == "fail":
+    saver = SAVERS[backend](fault, k, order)
+    with saver.opened:
+        counter = saver.counter = Effects(saver)
+        graph = factory(counter, saver)
+        obs = {"mode": mode, "fault": fault or "none", "k": k}
+        if fault == "crash":
+            first_errs, _ = _invoke_all(graph, first_input, cfg, mode, saver)
+            if saver.snapshot is None:
+                obs.update(reached=False, calls=saver.calls)
+                return obs, saver.events
+            # effects of the dead process after the crash instant never happened
+            before = saver.counter_at_crash[counter_key]
+            after = dict(saver.counter_at_crash)
+            steps, chans = saver.durable_summary()
+            errs, out = _invoke_all(factory(after, saver.restarted()), first_input
+                                    if not steps else None, cfg, mode)
+            obs.update(reached=True, call=saver.calls[k], first_errors=first_errs,
+                       effects_before_crash=before, effects=after[counter_key],
+                       durable_steps=steps, durable_write_channels=chans,
+                       resume_errors=errs, completed=out is not None, final=out)
+            return obs, saver.events
+        if fault == "fail":
+            errs, out = _invoke_all(graph, first_input, cfg, mode)
+            obs.update(reached=saver.failed_call is not None, call=saver.failed_call,
+                       effects=counter[counter_key], errors=errs, completed=out is not None,
+                       final=out, calls=saver.calls)
+            return obs, saver.events
         errs, out = _invoke_all(graph, first_input, cfg, mode)
-        obs.update(reached=saver.failed_call is not None, call=saver.failed_call,
-                   effects=counter[counter_key], errors=errs, completed=out is not None,
+        obs.update(effects=counter[counter_key], errors=errs, completed=out is not None,
                    final=out, calls=saver.calls)
-        return obs
-    errs, out = _invoke_all(graph, first_input, cfg, mode)
-    obs.update(effects=counter[counter_key], errors=errs, completed=out is not None,
-               final=out, calls=saver.calls)
-    return obs
+        return obs, saver.events
