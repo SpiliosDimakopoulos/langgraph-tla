@@ -1,141 +1,144 @@
-"""results/crashpoints.json -> results/table.md (observed vs documented).
+"""Regenerate results/crashpoints*.json and results/table.md (observed vs documented).
 
-The table is the memory saver's. Every other saver that has a
-results/crashpoints_<saver>.json gets its row count and only the fields where
-one of its runs differs from the memory run of the same cell.
+Runs the enumeration of tests/crashpoints.py on the memory saver, on
+SqliteSaver and, where POSTGRES_URL is set, on PostgresSaver, and writes one
+json per saver. The table is the memory saver's. Every other saver gets its
+row count and only the fields where one of its runs differs from the memory
+run of the same fault id.
 """
 import json
+import os
 import pathlib
+import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-SRC = ROOT / "results" / "crashpoints.json"
-OTHER_SAVERS = ("sqlite", "postgres")
-# The error the dying process raised: a race between its own threads, and no caller outlives it.
-NOT_COMPARED = {"first_errors"}
-DST = ROOT / "results" / "table.md"
+sys.path.insert(0, str(ROOT / "tests"))
 
-DOCS = {
-    "sync": "https://docs.langchain.com/oss/python/langgraph/durable-execution#durability-modes",
-    "async": "https://docs.langchain.com/oss/python/langgraph/durable-execution#durability-modes",
-    "exit": "https://docs.langchain.com/oss/python/langgraph/durable-execution#durability-modes",
-}
+from crashpoints import GRAPHS, MODES, in_submission_order, points  # noqa: E402
+
+RESULTS = ROOT / "results"
+FILES = {"memory": "crashpoints.json", "sqlite": "crashpoints_sqlite.json",
+         "postgres": "crashpoints_postgres.json"}
+DOCS = "https://docs.langchain.com/oss/python/langgraph/durable-execution#durability-modes"
 PENDING = "https://docs.langchain.com/oss/python/langgraph/persistence#pending-writes"
 
-# The counted node's own output write, where it can be told apart from others.
-OUTPUT_WRITE = {"charge": "put_writes:charges"}
+# The node whose runs are counted, and its own output write (task, channel)
+# where that can be told apart from other writes.
+COUNTED = {"charge": "charge", "handler": "h"}
+OUTPUT_WRITE = {"charge": ["charge", "charges"]}
 
 
-def bound(graph, cell, calls):
-    """Most runs of the counted node the docs allow for this cell.
+def record(saver):
+    with in_submission_order():
+        data = {f"{graph}/{mode}": points(saver, graph, mode)
+                for graph in sorted(GRAPHS) for mode in MODES}
+    text = json.dumps(data, indent=1, sort_keys=True) + "\n"
+    (RESULTS / FILES[saver]).write_text(text, encoding="utf-8", newline="\n")
+    return data
 
-    One run, plus one re-run per crash unless the node's output write was
-    saved before the crash (pending writes are not re-run).
-    """
-    if cell["fault"] != "crash":
-        return 1
-    out = OUTPUT_WRITE.get(graph)
-    if out and out in calls[: cell["k"]]:
-        return 1
-    return 2
+
+def cells(data):
+    """(graph, mode, fault, cell) in table order; the unfaulted run has fault none."""
+    for key in sorted(data, key=lambda k: (MODES.index(k.split("/")[1]), k)):
+        graph, mode = key.split("/")
+        yield graph, mode, "none", {"id": "-", **data[key]["baseline"]}
+        for fault in ("crash", "fail"):
+            for cell in data[key][fault]:
+                yield graph, mode, fault, cell
 
 
 def rows(data):
-    for key in sorted(data, key=lambda s: (["sync", "async", "exit"].index(s.split("/")[1]), s)):
-        graph, mode, fault = key.split("/")
-        calls = data[key]["baseline"]["calls"]
-        for c in data[key]["cells"]:
-            if not c.get("reached"):
-                continue
-            b = bound(graph, c, calls)
-            eff = c["effects"]
-            errs = c.get("errors", c.get("first_errors", [])) + c.get("resume_errors", [])
-            if fault == "crash":
-                seen = "crash"
-                before = c["effects_before_crash"]
-                over = eff > b
-                verdict = "differs" if over else "agrees"
-                issue = "#9002" if over and graph == "handler" else ("#8039" if over else "no issue")
-            else:
-                seen = "yes" if "WriteFailed" in errs else "no"
-                before = "-"
-                over = eff > b
-                verdict = "differs" if (over or seen == "no") else "agrees"
-                parts = (["#9002"] if over else []) + (["unsurfaced write: no issue"] if seen == "no" else [])
-                issue = "; ".join(parts) or "-"
-            if not c.get("completed"):
-                verdict = "incomplete"
-            yield (f"| {mode} | {graph} | {fault} | {c['k']} | `{c['call']}` | {before} | {eff} | {b} "
-                   f"| {seen} | {verdict} | {issue} |")
+    for graph, mode, fault, c in cells(data):
+        if fault == "none":
+            continue
+        effects = c["runs"].get(COUNTED[graph], 0)
+        # One run, plus one re-run per crash unless the node's output write
+        # was saved before the crash (pending writes are not re-run).
+        allowed = 1
+        if fault == "crash" and OUTPUT_WRITE.get(graph) not in (
+                w[1:3] for w in c["durable"]["writes"]):
+            allowed = 2
+        over = effects > allowed
+        if fault == "crash":
+            seen = "crash"
+            before = c["runs_before_crash"].get(COUNTED[graph], 0)
+            verdict = "differs" if over else "agrees"
+            issue = "#9002" if over and graph == "handler" else ("#8039" if over else "no issue")
+        else:
+            seen = "yes" if "WriteFailed" in c["invocations"] else "no"
+            before = "-"
+            verdict = "differs" if (over or seen == "no") else "agrees"
+            issue = "; ".join((["#9002"] if over else [])
+                              + (["unsurfaced write: no issue"] if seen == "no" else [])) or "-"
+        yield (f"| {mode} | {graph} | {fault} | `{c['id']}` | {before} | {effects} | {allowed} "
+               f"| {seen} | {verdict} | {issue} |")
 
 
 def differences(saver, data, memory):
-    for key in sorted(memory):
-        graph, mode, _ = key.split("/")
-        pairs = zip([memory[key]["baseline"]] + memory[key]["cells"],
-                    [data[key]["baseline"]] + data[key]["cells"])
-        for m, d in pairs:
-            for field in sorted((set(m) | set(d)) - NOT_COMPARED):
-                if m.get(field) != d.get(field):
-                    yield (f"| {saver} | {mode} | {graph} | {m['fault']} | {m['k']} | {field} "
-                           f"| `{m.get(field)}` | `{d.get(field)}` |")
+    theirs = {key[:3] + (key[3]["id"],): key[3] for key in cells(data)}
+    for graph, mode, fault, m in cells(memory):
+        d = theirs.get((graph, mode, fault, m["id"]), {})
+        for field in sorted(set(m) | set(d)):
+            if m.get(field) != d.get(field):
+                yield (f"| {saver} | {mode} | {graph} | {fault} | `{m['id']}` | {field} "
+                       f"| `{m.get(field)}` | `{d.get(field)}` |")
 
 
-def other_savers(memory, count):
-    counts = [f"memory {count}"]
+def main():
+    memory = record("memory")
+    body = list(rows(memory))
+    counts = [f"memory {len(body)}"]
     diff = []
-    for saver in OTHER_SAVERS:
-        src = SRC.with_name(f"crashpoints_{saver}.json")
-        if src.exists():
-            data = json.loads(src.read_text(encoding="utf-8"))
-            counts.append(f"{saver} {len(list(rows(data)))}")
-            diff += list(differences(saver, data, memory))
-    return [
+    for saver in ["sqlite"] + ["postgres"] * ("POSTGRES_URL" in os.environ):
+        data = record(saver)
+        counts.append(f"{saver} {len(list(rows(data)))}")
+        diff += differences(saver, data, memory)
+    lines = [
+        "# Crash and write-failure points on langgraph 1.3.5",
+        "",
+        "Generated by `tools/make_table.py`, which also writes the records behind it",
+        "(`results/crashpoints.json`). One row per saver call of one run, named by what",
+        "it saves (`tests/faults.py`): `put/<step>/<occurrence>` saves the checkpoint of",
+        "that step, `put_writes/<step>/<task>/<channels>/<occurrence>` saves a task's",
+        "writes next to the checkpoint of that step. `crash` = the process dies when the",
+        "call starts and a fresh process resumes from what was saved; `fail` = the",
+        "put_writes call raises once and the same process carries on (a failing put is",
+        "out of scope here; tests/test_repro_8039_write_failure.py covers it).",
+        "",
+        "Schedule: every saver call finishes before the thread that submitted it goes on",
+        "(`in_submission_order`, tests/crashpoints.py). langgraph itself leaves the order",
+        "of background saver calls open, so each row is one of the outcomes it allows.",
+        "",
+        "- effects: runs of the counted node (charge graph: `charge`; handler graph: the error",
+        "  handler `h`), before the crash and in total after resuming.",
+        f"- allowed: the most runs the docs allow. Durability modes: {DOCS} ;",
+        f"  pending writes are not re-run: {PENDING}. With one crash a node may",
+        "  run twice unless its own output write was saved first. Without a crash, once.",
+        "- error seen: whether the failed write ever reached the caller.",
+        "- 'differs' marks a row where the run went past the allowed count or a failed write",
+        "  never surfaced. The column issue names the existing report that covers it.",
+        "",
+        "| mode | graph | fault | call | effects before | effects | allowed | error seen "
+        "| verdict | issue |",
+        "|---|---|---|---|---|---|---|---|---|---|",
+        *body,
         "",
         "## Other savers",
         "",
         "The same enumeration on SqliteSaver (`results/crashpoints_sqlite.json`) and, where",
-        "POSTGRES_URL is set, PostgresSaver (`results/crashpoints_postgres.json`). Every run",
-        "takes its saver calls and node runs in the order the memory saver took them",
-        "(tests/crashpoints.py), so a difference here is the saver's, not the schedule's.",
+        "POSTGRES_URL is set, PostgresSaver (`results/crashpoints_postgres.json`), on the",
+        "same schedule, so a difference here is the saver's.",
         "",
         f"Rows per saver: {', '.join(counts)}.",
         "",
-        "One line per recorded field that differs from the memory run of the same cell",
-        "(fault `none` is the unfaulted run). The error the dying process raised",
-        "(`first_errors`) is not compared: which of its threads fails first is a race.",
+        "One line per recorded field that differs from the memory run of the same call",
+        "(fault `none` is the unfaulted run).",
         "",
-        "| saver | mode | graph | fault | k | field | memory | saver |",
+        "| saver | mode | graph | fault | call | field | memory | saver |",
         "|---|---|---|---|---|---|---|---|",
-    ] + (diff or ["| - | - | - | - | - | no difference | - | - |"])
-
-
-def main():
-    data = json.loads(SRC.read_text(encoding="utf-8"))
-    body = list(rows(data))
-    head = [
-        "# Crash and write-failure points on langgraph 1.3.5",
-        "",
-        "Generated by `tools/make_table.py` from `results/crashpoints.json`",
-        "(`pytest tests/test_crashpoints.py`). One row per saver call k of one run:",
-        "`crash` = the process dies when call k starts and a fresh process resumes from what",
-        "was saved; `fail` = put_writes call k raises once and the same process carries on",
-        "(a failing put is out of scope here; tests/test_repro_8039_write_failure.py covers it).",
-        "",
-        "- effects: runs of the counted node (charge graph: `charge`; handler graph: the error",
-        "  handler `h`), before the crash and in total after resuming.",
-        "- allowed: the most runs the docs allow. Durability modes: "
-        f"{DOCS['sync']} ; pending writes are not re-run: {PENDING}. With one crash a node may",
-        "  run twice unless its own output write was saved first. Without a crash, once.",
-        "- error seen: whether the failed write ever reached the caller.",
-        "- 'incomplete' marks a row whose resume never finished (none on this run).",
-        "- 'differs' marks a row where the run went past the allowed count or a failed write",
-        "  never surfaced. The column issue names the existing report that covers it.",
-        "",
-        "| mode | graph | fault | k | call | effects before | effects | allowed | error seen | verdict | issue |",
-        "|---|---|---|---|---|---|---|---|---|---|---|",
+        *(diff or ["| - | - | - | - | - | no difference | - | - |"]),
     ]
-    tail = other_savers(data, len(body))
-    DST.write_text("\n".join(head + body + tail) + "\n", encoding="utf-8")
+    (RESULTS / "table.md").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     print(f"{len(body)} rows -> results/table.md")
 
 
