@@ -12,14 +12,15 @@ import asyncio
 
 import pytest
 
-from faults import FailWritesSaver, WriteFailed, failing_with_handler
+from faults import FaultId, MemoryFaultSaver, WriteFailed
+from graphs import failing_with_handler
 
-MARKER = "__error_source_node__"
+MARKER = FaultId("put_writes", 0, "a", "__error__,__error_source_node__")
 
 
 def test_candidate_handler_runs_after_failed_marker_write_sync():
     calls = {"a": 0, "h": 0}
-    saver = FailWritesSaver(MARKER)
+    saver = MemoryFaultSaver("fail", MARKER)
     graph = failing_with_handler(calls, saver)
     cfg = {"configurable": {"thread_id": "t"}}
     with pytest.raises(WriteFailed):
@@ -30,8 +31,9 @@ def test_candidate_handler_runs_after_failed_marker_write_sync():
 
 def test_candidate_async_control_raises():
     calls = {"a": 0, "h": 0}
-    saver = FailWritesSaver(MARKER)
+    saver = MemoryFaultSaver("fail", MARKER)
     graph = failing_with_handler(calls, saver)
+    cfg = {"configurable": {"thread_id": "t"}}
     with pytest.raises(WriteFailed):
-        asyncio.run(graph.ainvoke({"log": []}, {"configurable": {"thread_id": "t"}}, durability="sync"))
+        asyncio.run(graph.ainvoke({"log": []}, cfg, durability="sync"))
     assert calls["h"] == 0

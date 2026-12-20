@@ -1,8 +1,8 @@
 """#8039 on the in-memory mirror: a crash at the checkpoint save re-runs the node.
 
 TLC trace (results/tlc_8039_buggy.out): RunNode -> PutBegin -> Crash ->
-Resume -> RunNode (the write is still "submitted" when PutBegin fires). The node's write was submitted but not
-yet durable when the save of the next checkpoint began, so the restarted run
+Resume -> RunNode (the write is still "submitted" when PutBegin fires). The
+node's write was submitted but not yet durable when the save of the next checkpoint began, so the restarted run
 finds no pending write and executes the side effect again.
 
 Claim: the in-memory mirror of this crash differs from the fixed variant

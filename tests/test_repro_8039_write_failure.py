@@ -8,13 +8,13 @@ executor shuts down at the end of the run, after that save.
 """
 import pytest
 
-from faults import FailWritesSaver, WriteFailed
+from faults import FaultId, MemoryFaultSaver, WriteFailed
 from graphs import charge_graph
 
 
 def test_repro_8039_write_failure():
     counter = {"charge": 0}
-    saver = FailWritesSaver("charges")
+    saver = MemoryFaultSaver("fail", FaultId("put_writes", 0, "charge", "charges"))
     graph = charge_graph(counter, saver)
     cfg = {"configurable": {"thread_id": "t"}}
     with pytest.raises(WriteFailed):
