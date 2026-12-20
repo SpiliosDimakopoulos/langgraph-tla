@@ -36,7 +36,7 @@ graph = g.compile(checkpointer=Saver())
 cfg = {"configurable": {"thread_id": "1"}}
 
 # Under durability="async" node b may start before the failed put is seen, or not:
-# which nodes ran is timing, so that run prints only what does not depend on it.
+# the list of nodes run is timing, so that run leaves it out.
 for durability in ("sync", "async"):
     calls.clear()
     ran = (lambda: calls) if durability == "sync" else (lambda: "(timing)")

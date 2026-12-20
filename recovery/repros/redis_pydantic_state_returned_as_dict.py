@@ -7,7 +7,8 @@ NamedTuple comes back as a list the same way. InMemorySaver returns both types (
 unregistered type logs a warning).
 
 Run against redis:  REDIS_URL=redis://localhost:6379
-langgraph-checkpoint-redis 0.7.0. Prints what the .txt next to it holds.
+langgraph-checkpoint-redis 0.7.0, langgraph 1.3.5, langgraph-checkpoint 4.4.1, pydantic 2.
+Prints what the .txt next to it holds.
 """
 import logging
 import os
