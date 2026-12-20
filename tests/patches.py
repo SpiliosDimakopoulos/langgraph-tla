@@ -64,3 +64,52 @@ def fix_9034():
         yield
     finally:
         _loop.prepare_node_error_handler_task = orig
+
+
+@contextlib.contextmanager
+def lock_put_writes(on_contended=None):
+    """PregelLoop.put_writes under one lock per loop (the #8115 fix idea).
+
+    on_contended is called when a thread finds the lock taken, before it
+    waits; a test scheduler uses it to let the holder go on.
+    """
+    cls = _loop.PregelLoop
+    orig = cls.put_writes
+    locks = {}
+
+    def put_writes(self, task_id, writes, *, cached=False):
+        lock = locks.setdefault(id(self), __import__("threading").Lock())
+        if not lock.acquire(blocking=False):
+            if on_contended is not None:
+                on_contended()
+            lock.acquire()
+        try:
+            return orig(self, task_id, writes, cached=cached)
+        finally:
+            lock.release()
+
+    cls.put_writes = put_writes
+    try:
+        yield
+    finally:
+        cls.put_writes = orig
+
+
+@contextlib.contextmanager
+def raise_handler_write_failures():
+    """schedule_error_handler re-raises a failed marker write (like the
+    async loop's gather) instead of concurrent.futures.wait."""
+    cls = _loop.SyncPregelLoop
+    orig = cls.schedule_error_handler
+
+    def schedule_error_handler(self, failed_task, error):
+        futs = self._error_handler_write_futs or []
+        for fut in futs:
+            fut.result()
+        return orig(self, failed_task, error)
+
+    cls.schedule_error_handler = schedule_error_handler
+    try:
+        yield
+    finally:
+        cls.schedule_error_handler = orig
