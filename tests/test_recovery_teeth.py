@@ -50,6 +50,16 @@ class AppendingSaver(InMemorySaver):
             )
 
 
+class RestampingSaver(InMemorySaver):
+    """A put of a stored id is kept under a new, older id: a resend leaves two copies."""
+
+    def put(self, config, checkpoint, metadata, new_versions):
+        same = {**config["configurable"], "checkpoint_id": checkpoint["id"]}
+        if self.get_tuple({"configurable": same}):
+            checkpoint = {**checkpoint, "id": "0" + checkpoint["id"][1:]}
+        return super().put(config, checkpoint, metadata, new_versions)
+
+
 class LossySaver(InMemorySaver):
     """put_writes reads the pending writes, waits, writes back: threads overwrite."""
 
@@ -78,6 +88,11 @@ async def flush_on_close():
     saver.close()
 
 
+@checkpointer_test(name="RestampingSaver")
+async def restamping():
+    yield RestampingSaver()
+
+
 @checkpointer_test(name="AppendingSaver")
 async def appending():
     yield AppendingSaver()
@@ -98,7 +113,15 @@ async def test_buffering_saver_is_skipped_by_probe_and_fails_when_declared():
 @pytest.mark.asyncio
 async def test_non_idempotent_saver_fails_retry():
     report = await validate_recovery(appending, capabilities={"idempotent_retry"})
-    assert report.results["idempotent_retry"].passed is False
+    (failure,) = report.results["idempotent_retry"].failures
+    assert failure.startswith("test_recovery_put_writes_retry_after_lost_ack")
+
+
+@pytest.mark.asyncio
+async def test_restamping_saver_fails_put_retry():
+    report = await validate_recovery(restamping, capabilities={"idempotent_retry"})
+    (failure,) = report.results["idempotent_retry"].failures
+    assert failure.startswith("test_recovery_put_retry_after_lost_ack: checkpoints after resend")
 
 
 @pytest.mark.asyncio

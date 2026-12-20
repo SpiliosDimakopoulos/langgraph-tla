@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import copy
 import functools
 import threading
 import traceback
@@ -41,6 +42,10 @@ class _SyncAsAsync:
         if name in {"a" + op for op in OPS}:
             return functools.partial(asyncio.to_thread, getattr(self._saver, name[1:]))
         return getattr(self._saver, name)
+
+    async def alist(self, config: Any, **kwargs: Any) -> AsyncIterator[Any]:
+        for item in await asyncio.to_thread(lambda: list(self._saver.list(config, **kwargs))):
+            yield item
 
 
 async def _put(saver: Any, tid: str, parent: Any = None, **values: Any) -> Any:
@@ -121,6 +126,35 @@ async def test_recovery_put_writes_retry_after_lost_ack(
         assert sorted(tup.pending_writes or []) == [("task-1", c, v) for c, v in writes]
 
 
+async def test_recovery_put_retry_after_lost_ack(saver: Any, reopen: Reopen) -> None:
+    """The store took a put, the caller never heard: it is the latest; a resend adds no copy."""
+    tid = str(uuid4())
+    stored = await _put(saver, tid, a="v1")
+    first = stored["configurable"]["checkpoint_id"]
+    cp = generate_checkpoint(channel_values={"a": "v2"}, channel_versions={"a": 2})
+    config = generate_config(tid)
+    config["configurable"]["checkpoint_id"] = first
+    args = (config, cp, generate_metadata(), cp["channel_versions"])
+    saver.arm(Fault("put", when="after"))
+    await _raises(SimulatedCrash, saver.aput(*copy.deepcopy(args)))
+    async with reopen() as fresh:
+        tup = await fresh.aget_tuple(generate_config(tid))
+        assert tup is not None and tup.checkpoint["id"] == cp["id"], (
+            f"checkpoint the store took is not the latest: {tup and tup.checkpoint['id']!r}"
+        )
+        assert tup.checkpoint["channel_values"] == {"a": "v2"}, (
+            f"checkpoint the store took lost its values: {tup.checkpoint['channel_values']!r}"
+        )
+        await fresh.aput(*copy.deepcopy(args))
+        tup = await fresh.aget_tuple(generate_config(tid))
+        assert tup is not None and tup.checkpoint["id"] == cp["id"], (
+            f"latest after resend: {tup and tup.checkpoint['id']!r}, sent {cp['id']!r}"
+        )
+        assert tup.checkpoint["channel_values"] == {"a": "v2"}
+        ids = [t.checkpoint["id"] async for t in fresh.alist(generate_config(tid))]
+        assert sorted(ids) == sorted([cp["id"], first]), f"checkpoints after resend: {ids!r}"
+
+
 async def test_recovery_failed_put_writes_leaves_nothing(
     saver: Any, reopen: Reopen
 ) -> None:
@@ -172,7 +206,13 @@ RECOVERY_CAPABILITIES: dict[str, tuple[list[Callable[..., Any]], bool]] = {
         ],
         True,
     ),
-    "idempotent_retry": ([test_recovery_put_writes_retry_after_lost_ack], False),
+    "idempotent_retry": (
+        [
+            test_recovery_put_retry_after_lost_ack,
+            test_recovery_put_writes_retry_after_lost_ack,
+        ],
+        False,
+    ),
     "failed_call_atomic": (
         [
             test_recovery_failed_put_writes_leaves_nothing,
