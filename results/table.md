@@ -73,7 +73,8 @@ was saved; `fail` = put_writes call k raises once and the same process carries o
 
 ## Other savers
 
-The same enumeration on SqliteSaver (`results/crashpoints_sqlite.json`). Every run
+The same enumeration on SqliteSaver (`results/crashpoints_sqlite.json`) and, where
+POSTGRES_URL is set, PostgresSaver (`results/crashpoints_postgres.json`). Every run
 takes its saver calls and node runs in the order the memory saver took them
 (tests/crashpoints.py), so a difference here is the saver's, not the schedule's.
 

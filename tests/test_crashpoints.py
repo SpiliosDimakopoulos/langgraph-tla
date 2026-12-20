@@ -8,8 +8,10 @@ saver (crashpoints.py, take_turn), so that savers are compared on one schedule:
 an async run follows the sync run, where every write is awaited; a faulted run
 follows the unfaulted one up to call k, and on the other savers also what the
 memory saver did after it.
+The postgres saver runs only where POSTGRES_URL points at a server (CI).
 """
 import json
+import os
 import pathlib
 
 import pytest
@@ -21,7 +23,9 @@ RESULTS = pathlib.Path(__file__).resolve().parent.parent / "results"
 OUT = {
     "memory": RESULTS / "crashpoints.json",
     "sqlite": RESULTS / "crashpoints_sqlite.json",
+    "postgres": RESULTS / "crashpoints_postgres.json",
 }
+NEEDS_SERVER = pytest.mark.skipif("POSTGRES_URL" not in os.environ, reason="POSTGRES_URL not set")
 
 GRAPHS = {
     "charge": (charge_graph, {"n": 1, "charges": []}, "charge"),
@@ -44,7 +48,8 @@ def _record(out, key, value):
 @pytest.mark.parametrize("graph", sorted(GRAPHS))
 @pytest.mark.parametrize("fault", ["crash", "fail"])
 @pytest.mark.parametrize("mode", ["sync", "async", "exit"])
-@pytest.mark.parametrize("backend", ["memory", "sqlite"])
+@pytest.mark.parametrize("backend", ["memory", "sqlite",
+                                     pytest.param("postgres", marks=NEEDS_SERVER)])
 def test_every_point(backend, mode, fault, graph):
     assert_pinned()
     factory, first_input, key = GRAPHS[graph]

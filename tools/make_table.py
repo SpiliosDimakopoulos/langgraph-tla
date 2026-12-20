@@ -9,7 +9,7 @@ import pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC = ROOT / "results" / "crashpoints.json"
-OTHER_SAVERS = ("sqlite",)
+OTHER_SAVERS = ("sqlite", "postgres")
 # The error the dying process raised: a race between its own threads, and no caller outlives it.
 NOT_COMPARED = {"first_errors"}
 DST = ROOT / "results" / "table.md"
@@ -93,7 +93,8 @@ def other_savers(memory, count):
         "",
         "## Other savers",
         "",
-        "The same enumeration on SqliteSaver (`results/crashpoints_sqlite.json`). Every run",
+        "The same enumeration on SqliteSaver (`results/crashpoints_sqlite.json`) and, where",
+        "POSTGRES_URL is set, PostgresSaver (`results/crashpoints_postgres.json`). Every run",
         "takes its saver calls and node runs in the order the memory saver took them",
         "(tests/crashpoints.py), so a difference here is the saver's, not the schedule's.",
         "",

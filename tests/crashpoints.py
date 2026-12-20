@@ -19,7 +19,9 @@ that copy (restarted) and what the copy holds (durable_summary):
 - sqlite: SqliteSaver on a file per run. It commits inside every put and
   put_writes (checkpoint/sqlite/__init__.py L200-207), so the copy is taken
   through a second connection, which sees committed rows only, with the
-  backup API.
+  backup API;
+- postgres: PostgresSaver in a schema per run, needs POSTGRES_URL. The copy is
+  a second schema filled through a second connection.
 
 In async mode the saver calls run in the background while the nodes run, so
 which comes first is a race that a slower store settles differently. Saver
@@ -37,8 +39,13 @@ import os
 import sqlite3
 import tempfile
 import threading
+import uuid
+
+import psycopg
+from psycopg.rows import dict_row
 
 from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.checkpoint.postgres import PostgresSaver
 from langgraph.checkpoint.sqlite import SqliteSaver
 
 
@@ -63,7 +70,7 @@ class EnumSaver:
         self.snapshot = None
         self.dead = False
         self.failed_call = None
-        # SqliteSaver keeps a lock of its own in self.lock
+        # SqliteSaver and PostgresSaver keep a lock of their own in self.lock
         self.turn = threading.Condition()
         self.opened = contextlib.ExitStack()
         self.counter = None
@@ -182,7 +189,44 @@ class SqliteEnum(EnumSaver, SqliteSaver):
         return sorted(steps), sorted(chans)
 
 
-SAVERS = {"memory": MemoryEnum, "sqlite": SqliteEnum}
+class PostgresEnum(EnumSaver, PostgresSaver):
+    TABLES = ("checkpoints", "checkpoint_blobs", "checkpoint_writes")
+
+    def __init__(self, fault, k, order):
+        self.arm(fault, k, order)
+        self.schema = f"run_{uuid.uuid4().hex}"
+        super().__init__(self.connect(self.schema))
+        self.setup()
+
+    def connect(self, schema):
+        conn = psycopg.connect(os.environ["POSTGRES_URL"], autocommit=True,
+                               prepare_threshold=0, row_factory=dict_row)
+        conn.execute(f"CREATE SCHEMA IF NOT EXISTS {schema}")
+        conn.execute(f"SET search_path TO {schema}")
+        self.opened.callback(conn.close)
+        self.opened.callback(conn.execute, f"DROP SCHEMA IF EXISTS {schema} CASCADE")
+        return conn
+
+    def freeze(self):
+        """A schema with the saver's own tables, filled with the rows committed so far."""
+        frozen = self.connect(f"{self.schema}_frozen")
+        PostgresSaver(frozen).setup()
+        for table in self.TABLES:
+            frozen.execute(f"INSERT INTO {table} SELECT * FROM {self.schema}.{table}")
+        return frozen
+
+    def restarted(self):
+        return PostgresSaver(self.snapshot)
+
+    def durable_summary(self):
+        steps = [r["metadata"]["step"] for r in
+                 self.snapshot.execute("SELECT metadata FROM checkpoints")]
+        chans = [r["channel"] for r in
+                 self.snapshot.execute("SELECT DISTINCT channel FROM checkpoint_writes")]
+        return sorted(steps), sorted(chans)
+
+
+SAVERS = {"memory": MemoryEnum, "sqlite": SqliteEnum, "postgres": PostgresEnum}
 
 
 def _invoke_all(graph, first_input, cfg, mode, saver=None, attempts=3):
