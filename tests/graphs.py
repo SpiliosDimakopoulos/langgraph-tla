@@ -1,10 +1,61 @@
-"""The small graphs the tests and the crash-point table run."""
+"""The small graphs the tests and the crash-point table run.
+
+Tasks of one step run on a thread pool, and a node that has returned is not
+committed yet: the runner hands its writes to PregelLoop.put_writes from the
+future's done-callback (_runner.py L120-128, L588-628), while the loop
+thread can already act on the finished future (concurrent.futures.wait,
+_runner.py L294). Where a graph needs one task's commit before another node
+acts, the node waits for it with wait_committed; no order is left to timing.
+"""
+import collections
 import operator
+import threading
+import weakref
 from typing import Annotated
 
+from langchain_core.runnables import RunnableConfig
 from typing_extensions import TypedDict
 
 from langgraph.graph import END, START, StateGraph
+from langgraph.pregel import _loop
+
+WAIT = 5
+
+_commits = threading.Condition()
+_committed = weakref.WeakKeyDictionary()
+_enter = _loop.SyncPregelLoop.__enter__
+_put_writes = _loop.PregelLoop.put_writes
+
+
+def _new_invocation(self):
+    with _commits:
+        _committed[self.checkpointer] = collections.Counter()
+    return _enter(self)
+
+
+def _note_commit(self, task_id, writes, *, cached=False):
+    _put_writes(self, task_id, writes, cached=cached)
+    task = getattr(self, "tasks", {}).get(task_id)
+    if task is not None:
+        with _commits:
+            _committed.setdefault(self.checkpointer, collections.Counter())[task.name] += 1
+            _commits.notify_all()
+
+
+_loop.SyncPregelLoop.__enter__ = _new_invocation
+_loop.PregelLoop.put_writes = _note_commit
+
+
+def wait_committed(checkpointer, task_name):
+    """Block until the invocation running on this saver has taken the task's writes."""
+    with _commits:
+        assert _commits.wait_for(lambda: _committed[checkpointer][task_name], WAIT), \
+            f"{task_name} was never committed"
+
+
+class TransientFailure(RuntimeError):
+    pass
+
 
 class ChargeState(TypedDict):
     n: int
@@ -30,20 +81,39 @@ class LogState(TypedDict):
 
 
 def handler_graph(calls, checkpointer):
-    """The graph from issue #9002: a fails into handler h, b fails once."""
+    """The graph from issue #9002: a fails into handler h, b fails once.
+
+    The issue needs a handler that has succeeded when b fails, so within one
+    invocation: h runs after a's error writes are committed; b fails after
+    h's write is committed; and where a resume runs h without a (_loop.py
+    L936-955) next to a b that still has to succeed, h runs after b's write
+    is committed.
+    """
+    a_failed = threading.Event()
 
     def a(state):
         calls["a"] += 1
+        a_failed.set()
         raise ValueError("a failed")
 
-    def h(state):
+    def h(state, config: RunnableConfig):
+        if a_failed.is_set():
+            a_failed.clear()
+            wait_committed(checkpointer, "a")
+        elif calls["b"]:
+            thread = {"configurable": {"thread_id": config["configurable"]["thread_id"]}}
+            saved = checkpointer.get_tuple(thread).pending_writes
+            if not any(value == ["b ok"] for _, _, value in saved):
+                wait_committed(checkpointer, "b")
         calls["h"] += 1
         return {"log": [f"h#{calls['h']}"]}
 
     def b(state):
+        if calls["b"] == 0:
+            wait_committed(checkpointer, "__error_handler__a")
+            calls["b"] += 1
+            raise TransientFailure("b transient failure")
         calls["b"] += 1
-        if calls["b"] == 1:
-            raise RuntimeError("b transient failure")
         return {"log": ["b ok"]}
 
     g = StateGraph(LogState)
@@ -53,4 +123,22 @@ def handler_graph(calls, checkpointer):
     g.add_edge(START, "b")
     g.add_edge("a", END)
     g.add_edge("b", END)
+    return g.compile(checkpointer=checkpointer)
+
+
+def failing_with_handler(calls, checkpointer):
+    """a fails into handler h; nothing else."""
+
+    def a(state):
+        calls["a"] += 1
+        raise ValueError("a failed")
+
+    def h(state):
+        calls["h"] += 1
+        return {"log": [f"h#{calls['h']}"]}
+
+    g = StateGraph(LogState)
+    g.add_node("a", a, error_handler=h)
+    g.add_edge(START, "a")
+    g.add_edge("a", END)
     return g.compile(checkpointer=checkpointer)
