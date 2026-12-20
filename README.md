@@ -64,13 +64,15 @@ The three bugs and their repros are other people's (see Credits). New here:
    (`tests/test_recovery_teeth.py`). On 1.3.5 both SqliteSavers pass all four; InMemorySaver keeps
    the first half of a `put_writes` batch that raised. The CI job `savers` runs the same checks on
    PostgresSaver, AsyncRedisSaver, ValkeySaver, DynamoDBSaver and MongoDBSaver in service
-   containers (`recovery/savers.py` names the environment variable each needs). Two defects it
+   containers (`recovery/savers.py` names the environment variable each needs). Defects it
    found, each a standalone script in `recovery/repros/` that the same job runs: DynamoDBSaver
    keeps the stored part of a `put_writes` batch that failed, so a retried step skips the node
    and loses its other values
    ([langchain-aws#1620](https://github.com/langchain-ai/langchain-aws/issues/1620)); ValkeySaver
    lists a checkpoint twice when its `put` is sent again
-   ([langchain-aws#1621](https://github.com/langchain-ai/langchain-aws/issues/1621)).
+   ([langchain-aws#1621](https://github.com/langchain-ai/langchain-aws/issues/1621)); RedisSaver
+   gives a pydantic model in state back as a dict, so the node after a pause fails
+   ([langgraph-redis#287](https://github.com/redis-developer/langgraph-redis/issues/287)).
    ```python
    from recovery import validate_recovery
    report = await validate_recovery(my_checkpointer)   # the @checkpointer_test object
