@@ -1,28 +1,14 @@
 Picked up _JAVA_OPTIONS: -Xmx512M
 TLC2 Version 2026.12.16.022133 (rev: 7c00e6c)
-Running breadth-first search Model-Checking with fp 120 and seed -644017602107900681 with 1 worker on 16 cores with 455MB heap and 64MB offheap memory [pid: 18872] (Windows 11 10.0 amd64, Oracle Corporation 22 64bit, MSBDiskFPSet, DiskStateQueue).
+Running breadth-first search Model-Checking with fp 20 and seed 8317507831590202340 with 1 worker on 16 cores with 455MB heap and 64MB offheap memory [pid: 26920] (Windows 11 10.0 amd64, Oracle Corporation 22 64bit, MSBDiskFPSet, DiskStateQueue).
 Parsing file .\spec\LangGraphCheckpoint.tla
 Parsing file ~\<local> (jar:file:/./tools/tla2tools.jar!/tla2sany/StandardModules/Naturals.tla)
-Parsing file ~\<local> (jar:file:/./tools/tla2tools.jar!/tla2sany/StandardModules/_TLCTrace.tla)
-Parsing file ~\<local> (jar:file:/./tools/tla2tools.jar!/tla2sany/StandardModules/TLC.tla)
-Parsing file ~\<local> (jar:file:/./tools/tla2tools.jar!/tla2sany/StandardModules/TLCExt.tla)
-Parsing file ~\<local> (jar:file:/./tools/tla2tools.jar!/tla2sany/StandardModules/Sequences.tla)
-Parsing file ~\<local> (jar:file:/./tools/tla2tools.jar!/tla2sany/StandardModules/FiniteSets.tla)
-Parsing file ~\<local> (jar:file:/./tools/tla2tools.jar!/tla2sany/StandardModules/Integers.tla)
 Semantic processing of module Naturals
-Semantic processing of module Sequences
-Semantic processing of module FiniteSets
-Semantic processing of module TLC
-Semantic processing of module Integers
-Semantic processing of module TLCExt
-Semantic processing of module _TLCTrace
 Semantic processing of module LangGraphCheckpoint
-Linting of module TLCExt
-Linting of module _TLCTrace
 Linting of module LangGraphCheckpoint
-Starting... (2026-12-20 16:14:51)
+Starting... (2026-12-20 16:15:58)
 Computing initial states...
-Finished computing initial states: 1 distinct state generated at 2026-12-20 16:14:51.
+Finished computing initial states: 1 distinct state generated at 2026-12-20 16:15:58.
 Error: Invariant NoHandlerAfterFailedMarker is violated.
 Error: The behavior up to this point is:
 State 1: <Initial predicate>
@@ -95,6 +81,5 @@ State 4: <HandlerRuns line 186, col 5 to line 193, col 56 of module LangGraphChe
 
 6 states generated, 6 distinct states found, 1 states left on queue.
 The depth of the complete state graph search is 4.
-Finished in 00s at (2026-12-20 16:14:51)
-Trace exploration spec path: .\LangGraphCheckpoint_TTrace_1797776091.tla
+Finished in 00s at (2026-12-20 16:15:58)
 tlc exit code: 12

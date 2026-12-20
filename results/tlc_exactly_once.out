@@ -1,28 +1,14 @@
 Picked up _JAVA_OPTIONS: -Xmx512M
 TLC2 Version 2026.12.16.022133 (rev: 7c00e6c)
-Running breadth-first search Model-Checking with fp 33 and seed -4157348761834286129 with 1 worker on 16 cores with 455MB heap and 64MB offheap memory [pid: 28912] (Windows 11 10.0 amd64, Oracle Corporation 22 64bit, MSBDiskFPSet, DiskStateQueue).
+Running breadth-first search Model-Checking with fp 1 and seed -3564178379956703399 with 1 worker on 16 cores with 455MB heap and 64MB offheap memory [pid: 1764] (Windows 11 10.0 amd64, Oracle Corporation 22 64bit, MSBDiskFPSet, DiskStateQueue).
 Parsing file .\spec\LangGraphCheckpoint.tla
 Parsing file ~\<local> (jar:file:/./tools/tla2tools.jar!/tla2sany/StandardModules/Naturals.tla)
-Parsing file ~\<local> (jar:file:/./tools/tla2tools.jar!/tla2sany/StandardModules/_TLCTrace.tla)
-Parsing file ~\<local> (jar:file:/./tools/tla2tools.jar!/tla2sany/StandardModules/TLC.tla)
-Parsing file ~\<local> (jar:file:/./tools/tla2tools.jar!/tla2sany/StandardModules/TLCExt.tla)
-Parsing file ~\<local> (jar:file:/./tools/tla2tools.jar!/tla2sany/StandardModules/Sequences.tla)
-Parsing file ~\<local> (jar:file:/./tools/tla2tools.jar!/tla2sany/StandardModules/FiniteSets.tla)
-Parsing file ~\<local> (jar:file:/./tools/tla2tools.jar!/tla2sany/StandardModules/Integers.tla)
 Semantic processing of module Naturals
-Semantic processing of module Sequences
-Semantic processing of module FiniteSets
-Semantic processing of module TLC
-Semantic processing of module Integers
-Semantic processing of module TLCExt
-Semantic processing of module _TLCTrace
 Semantic processing of module LangGraphCheckpoint
-Linting of module TLCExt
-Linting of module _TLCTrace
 Linting of module LangGraphCheckpoint
-Starting... (2026-12-20 16:14:42)
+Starting... (2026-12-20 16:15:52)
 Computing initial states...
-Finished computing initial states: 1 distinct state generated at 2026-12-20 16:14:42.
+Finished computing initial states: 1 distinct state generated at 2026-12-20 16:15:52.
 Error: Invariant ExactlyOnceSideEffect is violated.
 Error: The behavior up to this point is:
 State 1: <Initial predicate>
@@ -112,6 +98,5 @@ State 5: <RunNode line 75, col 5 to line 80, col 65 of module LangGraphCheckpoin
 
 14 states generated, 14 distinct states found, 4 states left on queue.
 The depth of the complete state graph search is 5.
-Finished in 00s at (2026-12-20 16:14:42)
-Trace exploration spec path: .\LangGraphCheckpoint_TTrace_1797776081.tla
+Finished in 00s at (2026-12-20 16:15:52)
 tlc exit code: 12

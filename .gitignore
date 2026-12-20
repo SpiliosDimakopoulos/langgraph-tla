@@ -6,3 +6,4 @@ tools/upstream_status.py
 states/
 *.tmp
 docs/explained_el.md
+*_TTrace_*
