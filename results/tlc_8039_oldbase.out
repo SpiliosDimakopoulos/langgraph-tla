@@ -1,102 +1,101 @@
 Picked up _JAVA_OPTIONS: -Xmx512M
 TLC2 Version 2026.12.16.022133 (rev: 7c00e6c)
-Running breadth-first search Model-Checking with fp 121 and seed -6537835577799503524 with 1 worker on 16 cores with 455MB heap and 64MB offheap memory [pid: 28368] (Windows 11 10.0 amd64, Oracle Corporation 22 64bit, MSBDiskFPSet, DiskStateQueue).
+Running breadth-first search Model-Checking with fp 126 and seed -1814127858674799718 with 1 worker on 16 cores with 455MB heap and 64MB offheap memory [pid: 6024] (Windows 11 10.0 amd64, Oracle Corporation 22 64bit, MSBDiskFPSet, DiskStateQueue).
 Parsing file .\spec\LangGraphCheckpoint.tla
 Parsing file ~\<local> (jar:file:/./tools/tla2tools.jar!/tla2sany/StandardModules/Naturals.tla)
 Semantic processing of module Naturals
 Semantic processing of module LangGraphCheckpoint
 Linting of module LangGraphCheckpoint
-Starting... (2026-12-20 16:15:43)
+Starting... (2026-12-20 17:43:23)
 Computing initial states...
-Finished computing initial states: 1 distinct state generated at 2026-12-20 16:15:43.
-Error: Invariant NoCheckpointAfterFailedWrite is violated.
+Finished computing initial states: 1 distinct state generated at 2026-12-20 17:43:24.
+Error: Invariant NoCheckpointPastFailedWrite is violated.
 Error: The behavior up to this point is:
 State 1: <Initial predicate>
-/\ fails = 0
-/\ hNoMarker = FALSE
-/\ effects = 0
-/\ reexec = FALSE
-/\ hTwice = FALSE
-/\ hphase = "off"
-/\ crashes = 0
-/\ attempted = FALSE
-/\ hw = "none"
-/\ hEff = 0
+/\ seen = "none"
+/\ runs = [a |-> 0, b |-> 0]
+/\ flaked = {}
+/\ writeFailed = FALSE
+/\ crashed = FALSE
+/\ ts = [a |-> "todo", b |-> "todo"]
 /\ ckpt = "input"
-/\ m = "none"
-/\ w = "none"
-/\ phase = "start"
-/\ bFails = 0
+/\ status = "running"
+/\ hruns = <<>>
+/\ wr = (<<"a", "task">> :> "none" @@ <<"b", "task">> :> "none")
 
-State 2: <RunNode line 75, col 5 to line 80, col 65 of module LangGraphCheckpoint>
-/\ fails = 0
-/\ hNoMarker = FALSE
-/\ effects = 1
-/\ reexec = FALSE
-/\ hTwice = FALSE
-/\ hphase = "off"
-/\ crashes = 0
-/\ attempted = FALSE
-/\ hw = "none"
-/\ hEff = 0
+State 2: <RunNode("a") line 103, col 5 to line 108, col 76 of module LangGraphCheckpoint>
+/\ seen = "none"
+/\ runs = [a |-> 1, b |-> 0]
+/\ flaked = {}
+/\ writeFailed = FALSE
+/\ crashed = FALSE
+/\ ts = [a |-> "ok", b |-> "todo"]
 /\ ckpt = "input"
-/\ m = "none"
-/\ w = "submitted"
-/\ phase = "ran"
-/\ bFails = 0
+/\ status = "running"
+/\ hruns = <<>>
+/\ wr = (<<"a", "task">> :> "submitted" @@ <<"b", "task">> :> "none")
 
-State 3: <PutWritesFail line 88, col 5 to line 92, col 82 of module LangGraphCheckpoint>
-/\ fails = 1
-/\ hNoMarker = FALSE
-/\ effects = 1
-/\ reexec = FALSE
-/\ hTwice = FALSE
-/\ hphase = "off"
-/\ crashes = 0
-/\ attempted = FALSE
-/\ hw = "none"
-/\ hEff = 0
+State 3: <RunNode("b") line 103, col 5 to line 108, col 76 of module LangGraphCheckpoint>
+/\ seen = "none"
+/\ runs = [a |-> 1, b |-> 1]
+/\ flaked = {}
+/\ writeFailed = FALSE
+/\ crashed = FALSE
+/\ ts = [a |-> "ok", b |-> "ok"]
 /\ ckpt = "input"
-/\ m = "none"
-/\ w = "failed"
-/\ phase = "ran"
-/\ bFails = 0
+/\ status = "running"
+/\ hruns = <<>>
+/\ wr = (<<"a", "task">> :> "submitted" @@ <<"b", "task">> :> "submitted")
 
-State 4: <PutBegin line 107, col 5 to line 111, col 74 of module LangGraphCheckpoint>
-/\ fails = 1
-/\ hNoMarker = FALSE
-/\ effects = 1
-/\ reexec = FALSE
-/\ hTwice = FALSE
-/\ hphase = "off"
-/\ crashes = 0
-/\ attempted = TRUE
-/\ hw = "none"
-/\ hEff = 0
+State 4: <WriteDurable(<<"a", "task">>) line 172, col 5 to line 174, col 86 of module LangGraphCheckpoint>
+/\ seen = "none"
+/\ runs = [a |-> 1, b |-> 1]
+/\ flaked = {}
+/\ writeFailed = FALSE
+/\ crashed = FALSE
+/\ ts = [a |-> "ok", b |-> "ok"]
 /\ ckpt = "input"
-/\ m = "none"
-/\ w = "failed"
-/\ phase = "saving"
-/\ bFails = 0
+/\ status = "running"
+/\ hruns = <<>>
+/\ wr = (<<"a", "task">> :> "durable" @@ <<"b", "task">> :> "submitted")
 
-State 5: <PutDone line 120, col 5 to line 123, col 79 of module LangGraphCheckpoint>
-/\ fails = 1
-/\ hNoMarker = FALSE
-/\ effects = 1
-/\ reexec = FALSE
-/\ hTwice = FALSE
-/\ hphase = "off"
-/\ crashes = 0
-/\ attempted = TRUE
-/\ hw = "none"
-/\ hEff = 0
+State 5: <WriteFails(<<"b", "task">>) line 177, col 5 to line 181, col 73 of module LangGraphCheckpoint>
+/\ seen = "none"
+/\ runs = [a |-> 1, b |-> 1]
+/\ flaked = {}
+/\ writeFailed = TRUE
+/\ crashed = FALSE
+/\ ts = [a |-> "ok", b |-> "ok"]
+/\ ckpt = "input"
+/\ status = "running"
+/\ hruns = <<>>
+/\ wr = (<<"a", "task">> :> "durable" @@ <<"b", "task">> :> "failed")
+
+State 6: <PutBegin line 208, col 5 to line 211, col 82 of module LangGraphCheckpoint>
+/\ seen = "none"
+/\ runs = [a |-> 1, b |-> 1]
+/\ flaked = {}
+/\ writeFailed = TRUE
+/\ crashed = FALSE
+/\ ts = [a |-> "ok", b |-> "ok"]
+/\ ckpt = "input"
+/\ status = "saving"
+/\ hruns = <<>>
+/\ wr = (<<"a", "task">> :> "durable" @@ <<"b", "task">> :> "failed")
+
+State 7: <PutDone line 221, col 5 to line 225, col 76 of module LangGraphCheckpoint>
+/\ seen = "none"
+/\ runs = [a |-> 1, b |-> 1]
+/\ flaked = {}
+/\ writeFailed = TRUE
+/\ crashed = FALSE
+/\ ts = [a |-> "ok", b |-> "ok"]
 /\ ckpt = "after"
-/\ m = "none"
-/\ w = "failed"
-/\ phase = "done"
-/\ bFails = 0
+/\ status = "saved"
+/\ hruns = <<>>
+/\ wr = (<<"a", "task">> :> "durable" @@ <<"b", "task">> :> "failed")
 
-17 states generated, 17 distinct states found, 6 states left on queue.
-The depth of the complete state graph search is 5.
-Finished in 00s at (2026-12-20 16:15:43)
+116 states generated, 80 distinct states found, 27 states left on queue.
+The depth of the complete state graph search is 7.
+Finished in 01s at (2026-12-20 17:43:24)
 tlc exit code: 12

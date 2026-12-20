@@ -1,0 +1,125 @@
+Picked up _JAVA_OPTIONS: -Xmx512M
+TLC2 Version 2026.12.16.022133 (rev: 7c00e6c)
+Running breadth-first search Model-Checking with fp 127 and seed 1964803680828439522 with 1 worker on 16 cores with 455MB heap and 64MB offheap memory [pid: 26036] (Windows 11 10.0 amd64, Oracle Corporation 22 64bit, MSBDiskFPSet, DiskStateQueue).
+Parsing file .\spec\LangGraphCheckpoint.tla
+Parsing file ~\<local> (jar:file:/./tools/tla2tools.jar!/tla2sany/StandardModules/Naturals.tla)
+Semantic processing of module Naturals
+Semantic processing of module LangGraphCheckpoint
+Linting of module LangGraphCheckpoint
+Starting... (2026-12-20 17:43:15)
+Computing initial states...
+Finished computing initial states: 1 distinct state generated at 2026-12-20 17:43:16.
+Error: Invariant ExactlyOnce is violated.
+Error: The behavior up to this point is:
+State 1: <Initial predicate>
+/\ seen = "none"
+/\ runs = [a |-> 0, b |-> 0]
+/\ flaked = {}
+/\ writeFailed = FALSE
+/\ crashed = FALSE
+/\ ts = [a |-> "todo", b |-> "todo"]
+/\ ckpt = "input"
+/\ status = "running"
+/\ hruns = <<>>
+/\ wr = (<<"a", "task">> :> "none" @@ <<"b", "task">> :> "none")
+
+State 2: <RunNode("a") line 103, col 5 to line 108, col 76 of module LangGraphCheckpoint>
+/\ seen = "none"
+/\ runs = [a |-> 1, b |-> 0]
+/\ flaked = {}
+/\ writeFailed = FALSE
+/\ crashed = FALSE
+/\ ts = [a |-> "ok", b |-> "todo"]
+/\ ckpt = "input"
+/\ status = "running"
+/\ hruns = <<>>
+/\ wr = (<<"a", "task">> :> "submitted" @@ <<"b", "task">> :> "none")
+
+State 3: <RunNode("b") line 103, col 5 to line 108, col 76 of module LangGraphCheckpoint>
+/\ seen = "none"
+/\ runs = [a |-> 1, b |-> 1]
+/\ flaked = {}
+/\ writeFailed = FALSE
+/\ crashed = FALSE
+/\ ts = [a |-> "ok", b |-> "ok"]
+/\ ckpt = "input"
+/\ status = "running"
+/\ hruns = <<>>
+/\ wr = (<<"a", "task">> :> "submitted" @@ <<"b", "task">> :> "submitted")
+
+State 4: <WriteDurable(<<"a", "task">>) line 172, col 5 to line 174, col 86 of module LangGraphCheckpoint>
+/\ seen = "none"
+/\ runs = [a |-> 1, b |-> 1]
+/\ flaked = {}
+/\ writeFailed = FALSE
+/\ crashed = FALSE
+/\ ts = [a |-> "ok", b |-> "ok"]
+/\ ckpt = "input"
+/\ status = "running"
+/\ hruns = <<>>
+/\ wr = (<<"a", "task">> :> "durable" @@ <<"b", "task">> :> "submitted")
+
+State 5: <WriteFails(<<"b", "task">>) line 177, col 5 to line 181, col 73 of module LangGraphCheckpoint>
+/\ seen = "none"
+/\ runs = [a |-> 1, b |-> 1]
+/\ flaked = {}
+/\ writeFailed = TRUE
+/\ crashed = FALSE
+/\ ts = [a |-> "ok", b |-> "ok"]
+/\ ckpt = "input"
+/\ status = "running"
+/\ hruns = <<>>
+/\ wr = (<<"a", "task">> :> "durable" @@ <<"b", "task">> :> "failed")
+
+State 6: <PutBegin line 208, col 5 to line 211, col 82 of module LangGraphCheckpoint>
+/\ seen = "none"
+/\ runs = [a |-> 1, b |-> 1]
+/\ flaked = {}
+/\ writeFailed = TRUE
+/\ crashed = FALSE
+/\ ts = [a |-> "ok", b |-> "ok"]
+/\ ckpt = "input"
+/\ status = "saving"
+/\ hruns = <<>>
+/\ wr = (<<"a", "task">> :> "durable" @@ <<"b", "task">> :> "failed")
+
+State 7: <PutRaises line 230, col 5 to line 235, col 76 of module LangGraphCheckpoint>
+/\ seen = "write"
+/\ runs = [a |-> 1, b |-> 1]
+/\ flaked = {}
+/\ writeFailed = TRUE
+/\ crashed = FALSE
+/\ ts = [a |-> "ok", b |-> "ok"]
+/\ ckpt = "input"
+/\ status = "erred"
+/\ hruns = <<>>
+/\ wr = (<<"a", "task">> :> "durable" @@ <<"b", "task">> :> "failed")
+
+State 8: <Resume line 267, col 5 to line 274, col 68 of module LangGraphCheckpoint>
+/\ seen = "none"
+/\ runs = [a |-> 1, b |-> 1]
+/\ flaked = {}
+/\ writeFailed = TRUE
+/\ crashed = FALSE
+/\ ts = [a |-> "ok", b |-> "todo"]
+/\ ckpt = "input"
+/\ status = "running"
+/\ hruns = <<>>
+/\ wr = (<<"a", "task">> :> "durable" @@ <<"b", "task">> :> "none")
+
+State 9: <RunNode("b") line 103, col 5 to line 108, col 76 of module LangGraphCheckpoint>
+/\ seen = "none"
+/\ runs = [a |-> 1, b |-> 2]
+/\ flaked = {}
+/\ writeFailed = TRUE
+/\ crashed = FALSE
+/\ ts = [a |-> "ok", b |-> "ok"]
+/\ ckpt = "input"
+/\ status = "running"
+/\ hruns = <<>>
+/\ wr = (<<"a", "task">> :> "durable" @@ <<"b", "task">> :> "submitted")
+
+49 states generated, 30 distinct states found, 1 states left on queue.
+The depth of the complete state graph search is 9.
+Finished in 01s at (2026-12-20 17:43:16)
+tlc exit code: 12
