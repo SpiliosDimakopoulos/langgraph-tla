@@ -1,12 +1,12 @@
 Picked up _JAVA_OPTIONS: -Xmx512M
 TLC2 Version 2026.12.16.022133 (rev: 7c00e6c)
-Running breadth-first search Model-Checking with fp 104 and seed -3762806101151158329 with 1 worker on 16 cores with 455MB heap and 64MB offheap memory [pid: 6408] (Windows 11 10.0 amd64, Oracle Corporation 22 64bit, MSBDiskFPSet, DiskStateQueue).
+Running breadth-first search Model-Checking with fp 104 and seed -945704999286526353 with 1 worker on 16 cores with 455MB heap and 64MB offheap memory [pid: 8412] (Windows 11 10.0 amd64, Oracle Corporation 22 64bit, MSBDiskFPSet, DiskStateQueue).
 Parsing file .\spec\PutWritesRace.tla
 Semantic processing of module PutWritesRace
 Linting of module PutWritesRace
-Starting... (2026-12-20 17:43:35)
+Starting... (2026-12-20 17:49:01)
 Computing initial states...
-Finished computing initial states: 1 distinct state generated at 2026-12-20 17:43:36.
+Finished computing initial states: 1 distinct state generated at 2026-12-20 17:49:01.
 Error: Invariant NoLostPendingWrite is violated.
 Error: The behavior up to this point is:
 State 1: <Initial predicate>
@@ -53,5 +53,5 @@ State 7: <Extend("b") line 59, col 5 to line 62, col 32 of module PutWritesRace>
 
 27 states generated, 23 distinct states found, 5 states left on queue.
 The depth of the complete state graph search is 7.
-Finished in 01s at (2026-12-20 17:43:36)
+Finished in 01s at (2026-12-20 17:49:01)
 tlc exit code: 12

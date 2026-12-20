@@ -1,14 +1,14 @@
 Picked up _JAVA_OPTIONS: -Xmx512M
 TLC2 Version 2026.12.16.022133 (rev: 7c00e6c)
-Running breadth-first search Model-Checking with fp 77 and seed 5766409470601604083 with 1 worker on 16 cores with 455MB heap and 64MB offheap memory [pid: 10408] (Windows 11 10.0 amd64, Oracle Corporation 22 64bit, MSBDiskFPSet, DiskStateQueue).
+Running breadth-first search Model-Checking with fp 109 and seed -7785973242044321785 with 1 worker on 16 cores with 455MB heap and 64MB offheap memory [pid: 23288] (Windows 11 10.0 amd64, Oracle Corporation 22 64bit, MSBDiskFPSet, DiskStateQueue).
 Parsing file .\spec\LangGraphCheckpoint.tla
 Parsing file ~\<local> (jar:file:/./tools/tla2tools.jar!/tla2sany/StandardModules/Naturals.tla)
 Semantic processing of module Naturals
 Semantic processing of module LangGraphCheckpoint
 Linting of module LangGraphCheckpoint
-Starting... (2026-12-20 17:43:03)
+Starting... (2026-12-20 17:48:27)
 Computing initial states...
-Finished computing initial states: 1 distinct state generated at 2026-12-20 17:43:04.
+Finished computing initial states: 1 distinct state generated at 2026-12-20 17:48:27.
 Error: Action property PutWaitsForWrites is violated.
 Error: The behavior up to this point is:
 State 1: <Initial predicate>
@@ -47,7 +47,7 @@ State 3: <RunNode("b") line 103, col 5 to line 108, col 76 of module LangGraphCh
 /\ hruns = <<>>
 /\ wr = (<<"a", "task">> :> "submitted" @@ <<"b", "task">> :> "submitted")
 
-State 4: <PutBegin line 208, col 5 to line 211, col 82 of module LangGraphCheckpoint>
+State 4: <PutBegin line 214, col 5 to line 217, col 82 of module LangGraphCheckpoint>
 /\ seen = "none"
 /\ runs = [a |-> 1, b |-> 1]
 /\ flaked = {}
@@ -59,7 +59,7 @@ State 4: <PutBegin line 208, col 5 to line 211, col 82 of module LangGraphCheckp
 /\ hruns = <<>>
 /\ wr = (<<"a", "task">> :> "submitted" @@ <<"b", "task">> :> "submitted")
 
-State 5: <PutDone line 221, col 5 to line 225, col 76 of module LangGraphCheckpoint>
+State 5: <PutDone line 227, col 5 to line 231, col 76 of module LangGraphCheckpoint>
 /\ seen = "none"
 /\ runs = [a |-> 1, b |-> 1]
 /\ flaked = {}
@@ -73,5 +73,5 @@ State 5: <PutDone line 221, col 5 to line 225, col 76 of module LangGraphCheckpo
 
 32 states generated, 26 distinct states found, 12 states left on queue.
 The depth of the complete state graph search is 5.
-Finished in 01s at (2026-12-20 17:43:04)
+Finished in 01s at (2026-12-20 17:48:28)
 tlc exit code: 13

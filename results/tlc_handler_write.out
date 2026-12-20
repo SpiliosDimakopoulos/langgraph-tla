@@ -1,14 +1,14 @@
 Picked up _JAVA_OPTIONS: -Xmx512M
 TLC2 Version 2026.12.16.022133 (rev: 7c00e6c)
-Running breadth-first search Model-Checking with fp 94 and seed 8813164239125806333 with 1 worker on 16 cores with 455MB heap and 64MB offheap memory [pid: 18376] (Windows 11 10.0 amd64, Oracle Corporation 22 64bit, MSBDiskFPSet, DiskStateQueue).
+Running breadth-first search Model-Checking with fp 101 and seed 5765797534064337865 with 1 worker on 16 cores with 455MB heap and 64MB offheap memory [pid: 5104] (Windows 11 10.0 amd64, Oracle Corporation 22 64bit, MSBDiskFPSet, DiskStateQueue).
 Parsing file .\spec\LangGraphCheckpoint.tla
 Parsing file ~\<local> (jar:file:/./tools/tla2tools.jar!/tla2sany/StandardModules/Naturals.tla)
 Semantic processing of module Naturals
 Semantic processing of module LangGraphCheckpoint
 Linting of module LangGraphCheckpoint
-Starting... (2026-12-20 17:44:08)
+Starting... (2026-12-20 17:49:43)
 Computing initial states...
-Finished computing initial states: 1 distinct state generated at 2026-12-20 17:44:08.
+Finished computing initial states: 1 distinct state generated at 2026-12-20 17:49:44.
 Error: Action property HandlerWaitsForMarker is violated.
 Error: The behavior up to this point is:
 State 1: <Initial predicate>
@@ -35,7 +35,7 @@ State 2: <NodeFails("a") line 120, col 5 to line 124, col 82 of module LangGraph
 /\ hruns = [a |-> 0]
 /\ wr = (<<"a", "task">> :> "submitted" @@ <<"a", "handler">> :> "none")
 
-State 3: <WriteFails(<<"a", "task">>) line 177, col 5 to line 181, col 73 of module LangGraphCheckpoint>
+State 3: <WriteFails(<<"a", "task">>) line 183, col 5 to line 187, col 73 of module LangGraphCheckpoint>
 /\ seen = "none"
 /\ runs = [a |-> 0]
 /\ flaked = {}
@@ -47,7 +47,7 @@ State 3: <WriteFails(<<"a", "task">>) line 177, col 5 to line 181, col 73 of mod
 /\ hruns = [a |-> 0]
 /\ wr = (<<"a", "task">> :> "failed" @@ <<"a", "handler">> :> "none")
 
-State 4: <HandlerRuns("a") line 136, col 5 to line 147, col 75 of module LangGraphCheckpoint>
+State 4: <HandlerRuns("a") line 141, col 5 to line 153, col 75 of module LangGraphCheckpoint>
 /\ seen = "none"
 /\ runs = [a |-> 0]
 /\ flaked = {}
@@ -61,5 +61,5 @@ State 4: <HandlerRuns("a") line 136, col 5 to line 147, col 75 of module LangGra
 
 6 states generated, 6 distinct states found, 1 states left on queue.
 The depth of the complete state graph search is 4.
-Finished in 01s at (2026-12-20 17:44:08)
+Finished in 01s at (2026-12-20 17:49:44)
 tlc exit code: 13

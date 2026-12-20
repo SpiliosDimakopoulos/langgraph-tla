@@ -128,7 +128,12 @@ NodeFails(n) ==
 \*   (_loop.py L1845-1854) drains the marker futures with
 \*   concurrent.futures.wait, which waits and does not re-raise, and the
 \*   runner submits the handler task whatever writes it was handed back at
-\*   L1876-1877 (_runner.py L316-334).
+\*   L1876-1877 (_runner.py L316-334). With more than one task in the step
+\*   commit() runs as a done callback of the task's future while the main
+\*   thread, woken by the same future, may already be in
+\*   schedule_error_handler: the list of marker futures is still empty and
+\*   nothing is waited for (notes/handler_rerun_after_failed_marker.py).
+\*   A lone task is committed inline first (_runner.py L211-240).
 \* "resumed": the marker was loaded with the checkpoint. tick() prepares a
 \*   fresh handler task (_loop.py L703-704, L890-955) and the runner takes
 \*   the tasks that have no writes (main.py L3127).
@@ -137,6 +142,7 @@ HandlerRuns(n) ==
     /\ \/ /\ ts[n] = "raised"
           /\ \/ wr[Out(n)] = "durable"
              \/ ~HandlerDrainRaises /\ wr[Out(n)] = "failed"
+             \/ Nodes # {n} /\ wr[Out(n)] = "submitted"
        \/ /\ ts[n] = "resumed"
           /\ ~(HandlerReapply /\ wr[HOut(n)] = "durable")
     /\ hruns' = [hruns EXCEPT ![n] = @ + 1]
