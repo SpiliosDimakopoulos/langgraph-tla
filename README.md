@@ -23,8 +23,8 @@ the code agree. It is not a discovery. What this repo adds:
 2. **Two behaviours I have not seen reported**, each a test that passes on 1.3.5:
    - `tests/test_candidate_handler_write_failure.py`: with `durability="sync"`, when saving the
      error marker of a failed node fails, its `error_handler` still runs and the next
-     checkpoint is saved; the write error comes only at the end of the run. In async mode it
-     comes before the handler.
+     checkpoint is saved; the write error comes only at the end of the run. In the async loop (`ainvoke`, same
+     durability) it comes before the handler.
    - `tests/test_candidate_dropped_write_error.py`: when one node succeeds and another raises in
      the same step, and saving the first node's output fails, the caller only gets the node
      error. The write error is dropped (`BackgroundExecutor.__exit__` does not re-raise while
@@ -39,7 +39,7 @@ the code agree. It is not a discovery. What this repo adds:
 `spec/LangGraphCheckpoint.tla` models one superstep's persistence: a node with an external
 side effect, its `put_writes` (submitted, durable or failed), the checkpoint `put`, a crash and
 resume (`Axis = "node"`); and a failing node with an error handler, its marker write, a failing
-sibling and resume (`Axis = "handler"`). Each action names the lines of
+sibling and resume (`Axis = "handler"`). The main actions name the lines of
 `langgraph/pregel/_loop.py` (1.3.5) it stands for. The model is the `durability="sync"` path
 only; the async and exit modes are covered by the crash-point table, not by the spec. `Variant`
 picks the code: `Main` (1.3.5), `AppendAllFutures`, `OldBase8055`, `Fix9034`, `HandlerRaise`.
@@ -47,18 +47,18 @@ picks the code: `Main` (1.3.5), `AppendAllFutures`, `OldBase8055`, `Fix9034`, `H
 `spec/PutWritesRace.tla` models two threads calling `PregelLoop.put_writes` at once (#8115).
 
 Not modelled: subgraphs, interrupts, `Send`, more than one superstep in a row, real
-databases. One crash and one write failure at most, no retry policy; every run has fewer than 50 states.
+databases. One crash and one write failure at most, no retry policy; every TLC run explores fewer than 50 distinct states.
 
 ## The traces in plain words
 
 | cfg | result | what it says |
 |---|---|---|
 | 8039_buggy | NoReexecAfterCheckpointAttempt violated | node runs, its write is still in flight, the save starts, crash, resume runs the node again |
-| 8039_fix | no error | all write futures awaited first: no re-run |
+| 8039_fix | no error | all write futures awaited first: no re-run once the checkpoint save has begun |
 | 8039_write_failure | NoCheckpointAfterFailedWrite violated | write fails, the next checkpoint is still saved |
 | 8039_oldbase | NoCheckpointAfterFailedWrite violated | #8055 on its June base: crash ordering fixed, write failure not |
 | 8039_oldbase_crash | no error | same base, crash only |
-| exactly_once | ExactlyOnceSideEffect violated | a crash between the side effect and its write always repeats it: at-least-once is the best any variant gives |
+| exactly_once | ExactlyOnceSideEffect violated | a crash between the side effect and its write can repeat it: at-least-once is the best any variant gives |
 | 9002 | HandlerAtMostOnce violated | a parallel node fails, resume runs the handler again |
 | 9002_fix | no error | succeeded writes re-applied on resume (#9034) |
 | handler_write | NoHandlerAfterFailedMarker violated | marker write fails, handler runs anyway |
