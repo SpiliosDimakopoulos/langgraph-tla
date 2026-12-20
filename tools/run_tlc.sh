@@ -9,7 +9,10 @@
 cfg=$1; out=$2
 root=$(cd "$(dirname "$0")/.." && pwd)
 cd "$root" || exit 1
-PY=.venv/Scripts/python; test -x "$PY" || PY=python
+PY=python
+for venv in .venv/bin/python .venv/Scripts/python; do
+  if test -x "$venv"; then PY=$venv; fi
+done
 case "$(basename "$cfg")" in
   8115*) spec=spec/PutWritesRace.tla ;;
   *) spec=spec/LangGraphCheckpoint.tla ;;
