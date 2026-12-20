@@ -9,7 +9,9 @@ Fix9034: on resume, a handler task whose writes are already saved gets them
 back, like _reapply_writes_to_succeeded_nodes does for ordinary tasks
 (_loop.py L936-955; the one-line change proposed in PR #9034).
 """
+import concurrent.futures
 import contextlib
+import threading
 
 from langgraph.pregel import _loop
 
@@ -67,45 +69,45 @@ def fix_9034():
 
 
 @contextlib.contextmanager
-def lock_put_writes(on_contended=None):
-    """PregelLoop.put_writes under one lock per loop (the #8115 fix idea).
+def lock_put_writes():
+    """PregelLoop.put_writes under a lock the loop owns (the #8115 fix idea).
 
-    on_contended is called when a thread finds the lock taken, before it
-    waits; a test scheduler uses it to let the holder go on.
+    The unlocked region is the rebuild and extend of checkpoint_pending_writes
+    (_loop.py L522-524, L543). It sits in the middle of put_writes and cannot be
+    wrapped from outside, so the lock is held for the whole call; a fix in
+    place would hold it for those lines only.
     """
     cls = _loop.PregelLoop
-    orig = cls.put_writes
-    locks = {}
+    orig_init, orig = cls.__init__, cls.put_writes
+
+    def __init__(self, *args, **kwargs):
+        self._pending_writes_lock = threading.Lock()
+        orig_init(self, *args, **kwargs)
 
     def put_writes(self, task_id, writes, *, cached=False):
-        lock = locks.setdefault(id(self), __import__("threading").Lock())
-        if not lock.acquire(blocking=False):
-            if on_contended is not None:
-                on_contended()
-            lock.acquire()
-        try:
+        with self._pending_writes_lock:
             return orig(self, task_id, writes, cached=cached)
-        finally:
-            lock.release()
 
-    cls.put_writes = put_writes
+    cls.__init__, cls.put_writes = __init__, put_writes
     try:
         yield
     finally:
-        cls.put_writes = orig
+        cls.__init__, cls.put_writes = orig_init, orig
 
 
 @contextlib.contextmanager
 def raise_handler_write_failures():
-    """schedule_error_handler re-raises a failed marker write (like the
-    async loop's gather) instead of concurrent.futures.wait."""
+    """schedule_error_handler raises a failed marker write, as the async loop's
+    gather does (_loop.py L2114-2116), where the sync loop only waits (L1852-1854)."""
     cls = _loop.SyncPregelLoop
     orig = cls.schedule_error_handler
 
     def schedule_error_handler(self, failed_task, error):
-        futs = self._error_handler_write_futs or []
-        for fut in futs:
-            fut.result()
+        if self._error_handler_write_futs:
+            futs, self._error_handler_write_futs = self._error_handler_write_futs, []
+            concurrent.futures.wait(futs)
+            for fut in futs:
+                fut.result()
         return orig(self, failed_task, error)
 
     cls.schedule_error_handler = schedule_error_handler

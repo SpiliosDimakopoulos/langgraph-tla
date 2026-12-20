@@ -4,6 +4,6 @@ from race import run_race
 
 
 def test_fixed_8115():
-    calls, saved = run_race(lock_patch=lock_put_writes)
+    calls, saved = run_race(fix=lock_put_writes)
     assert {"a_out", "b_out"} <= saved
     assert calls["b"] == 1
