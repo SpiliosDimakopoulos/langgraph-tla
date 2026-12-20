@@ -37,15 +37,17 @@ the code agree. It is not a discovery. What this repo adds:
 ## What is modelled
 
 `spec/LangGraphCheckpoint.tla` models one superstep's persistence: a node with an external
-side effect, its `put_writes` (submitted, durable or failed), the checkpoint `put`, a crash,
-resume, a failing node with an error handler, and retry. Each action names the lines of
-`langgraph/pregel/_loop.py` (1.3.5) it stands for. `Durability` is a constant; `Variant` picks
-the code: `Main` (1.3.5), `AppendAllFutures`, `OldBase8055`, `Fix9034`, `HandlerRaise`.
+side effect, its `put_writes` (submitted, durable or failed), the checkpoint `put`, a crash and
+resume (`Axis = "node"`); and a failing node with an error handler, its marker write, a failing
+sibling and resume (`Axis = "handler"`). Each action names the lines of
+`langgraph/pregel/_loop.py` (1.3.5) it stands for. The model is the `durability="sync"` path
+only; the async and exit modes are covered by the crash-point table, not by the spec. `Variant`
+picks the code: `Main` (1.3.5), `AppendAllFutures`, `OldBase8055`, `Fix9034`, `HandlerRaise`.
 
 `spec/PutWritesRace.tla` models two threads calling `PregelLoop.put_writes` at once (#8115).
 
 Not modelled: subgraphs, interrupts, `Send`, more than one superstep in a row, real
-databases. One crash and one retry at most; every run has fewer than 50 states.
+databases. One crash and one write failure at most, no retry policy; every run has fewer than 50 states.
 
 ## The traces in plain words
 
