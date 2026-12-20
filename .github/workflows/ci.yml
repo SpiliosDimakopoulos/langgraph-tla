@@ -1,0 +1,46 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements.txt
+      - run: python -m pytest tests -q
+
+  tlc:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # Each cfg must give the same verdict as the recorded run in results/.
+      - name: model check every cfg
+        run: |
+          status=0
+          for cfg in spec/*.cfg; do
+            name=$(basename "$cfg" .cfg)
+            bash tools/run_tlc.sh "$cfg" "/tmp/$name.out" || { echo "$name: broken run"; status=1; continue; }
+            want=$(grep -c "is violated" "results/tlc_$name.out" || true)
+            got=$(grep -c "is violated" "/tmp/$name.out" || true)
+            echo "$name: recorded $want, now $got"
+            [ "$want" = "$got" ] || status=1
+          done
+          exit $status
