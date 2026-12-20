@@ -26,6 +26,7 @@ jobs:
       - name: results/ is what the code produces
         run: |
           python tools/make_table.py
+          python tools/run_recovery.py
           git diff --exit-code results/
 
   postgres:

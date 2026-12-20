@@ -4,3 +4,5 @@ langgraph-checkpoint-postgres==3.3.0
 langgraph-checkpoint-sqlite==3.2.0
 psycopg[binary]==3.3.10
 pytest==9.2.0
+langgraph-checkpoint-conformance==0.0.3
+pytest-asyncio==1.5.0

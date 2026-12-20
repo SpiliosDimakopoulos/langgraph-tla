@@ -1,0 +1,45 @@
+{
+ "checkpointer_name": "InMemorySaver",
+ "conformance_level": "NONE",
+ "probe_missed": false,
+ "results": {
+  "concurrent_put_writes": {
+   "detected": true,
+   "failures": [],
+   "passed": true,
+   "tests_failed": 0,
+   "tests_passed": 1,
+   "tests_skipped": 0
+  },
+  "durable_after_crash": {
+   "detected": false,
+   "failures": [],
+   "passed": null,
+   "tests_failed": 0,
+   "tests_passed": 0,
+   "tests_skipped": 2
+  },
+  "failed_call_atomic": {
+   "detected": true,
+   "failures": [
+    "test_recovery_failed_put_writes_leaves_nothing: partial batch stored: [('task-1', 'ch1', 'ok')]"
+   ],
+   "passed": false,
+   "tests_failed": 1,
+   "tests_passed": 1,
+   "tests_skipped": 0
+  },
+  "idempotent_retry": {
+   "detected": true,
+   "failures": [],
+   "passed": true,
+   "tests_failed": 0,
+   "tests_passed": 1,
+   "tests_skipped": 0
+  }
+ },
+ "skipped": {
+  "durable_after_crash": "factory yields isolated store"
+ },
+ "store": "isolated"
+}

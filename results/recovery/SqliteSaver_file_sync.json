@@ -1,0 +1,41 @@
+{
+ "checkpointer_name": "SqliteSaver(file) [sync]",
+ "conformance_level": "FULL",
+ "probe_missed": false,
+ "results": {
+  "concurrent_put_writes": {
+   "detected": true,
+   "failures": [],
+   "passed": true,
+   "tests_failed": 0,
+   "tests_passed": 1,
+   "tests_skipped": 0
+  },
+  "durable_after_crash": {
+   "detected": true,
+   "failures": [],
+   "passed": true,
+   "tests_failed": 0,
+   "tests_passed": 2,
+   "tests_skipped": 0
+  },
+  "failed_call_atomic": {
+   "detected": true,
+   "failures": [],
+   "passed": true,
+   "tests_failed": 0,
+   "tests_passed": 2,
+   "tests_skipped": 0
+  },
+  "idempotent_retry": {
+   "detected": true,
+   "failures": [],
+   "passed": true,
+   "tests_failed": 0,
+   "tests_passed": 1,
+   "tests_skipped": 0
+  }
+ },
+ "skipped": {},
+ "store": "shared"
+}
