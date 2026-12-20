@@ -1,114 +1,154 @@
 # langgraph-tla
 
-A small TLA+ model of how LangGraph saves a superstep (node writes, the checkpoint, resume),
-and pytest files that run each of the model's counterexamples against the real library.
-Everything is pinned to `langgraph==1.3.5` and `langgraph-checkpoint==4.4.1`.
+A TLA+ model of how LangGraph saves one superstep (node writes, the checkpoint, resume), and
+pytest files that replay the model's counterexamples on the real library. Pinned to
+`langgraph==1.3.5` and `langgraph-checkpoint==4.4.1` (`requirements.txt`).
 
-I wanted to know, for the three persistence bugs people keep hitting (#8039, #8115, #9002),
-which order of events causes each one, and whether the proposed fixes are enough on the
-current code, not on the base they were written against.
+It covers three persistence bugs, [#8039][8039], [#8115][8115] and [#9002][9002]: which order of
+events is enough for each, and what the proposed fixes do on 1.3.5.
 
-## What is mine and what is not
-
-The three bugs were reported by others and already have reproductions in their threads.
-I wrote the model knowing them, so a counterexample that matches a test shows the model and
-the code agree. It is not a discovery. What this repo adds:
-
-1. **Fix verdicts on 1.3.5.** Collecting every write future before the next save (the idea of
-   PR #8055, and of #9992) is enough in the model for both crash ordering and write-failure
-   propagation, because the 1.3.5 drain calls `.result()` on each future. On #8055's June base
-   the drain did not re-raise, as I read that code, so the same change still let a checkpoint
-   go past a failed write (there is no test for the old base, only the model variant). Both bases are in the model (`Variant = AppendAllFutures` and `OldBase8055`), and the
-   1.3.5 one is a passing test (`tests/test_fixed_8039_*`).
-2. **Two behaviours I have not seen reported**, each a test that passes on 1.3.5:
-   - `tests/test_candidate_handler_write_failure.py`: with `durability="sync"`, when saving the
-     error marker of a failed node fails, its `error_handler` still runs and the next
-     checkpoint is saved; the write error comes only at the end of the run. In the async loop (`ainvoke`, same
-     durability) it comes before the handler.
-   - `tests/test_candidate_dropped_write_error.py`: when one node succeeds and another raises in
-     the same step, and saving the first node's output fails, the caller only gets the node
-     error. The write error is dropped (`BackgroundExecutor.__exit__` does not re-raise while
-     an exception is already on its way), and the first node runs again on resume.
-3. **A crash-point table** (`results/table.md`): every saver call of two small graphs, in all
-   three durability modes, crashed or failed one at a time, then resumed. 53 rows. Most rows
-   agree with the docs; the ones that do not are #9002 or the dropped write error above.
-   Fifty-three rows are not fifty-three findings.
-
-## What is modelled
-
-`spec/LangGraphCheckpoint.tla` models one superstep's persistence: a node with an external
-side effect, its `put_writes` (submitted, durable or failed), the checkpoint `put`, a crash and
-resume (`Axis = "node"`); and a failing node with an error handler, its marker write, a failing
-sibling and resume (`Axis = "handler"`). The main actions name the lines of
-`langgraph/pregel/_loop.py` (1.3.5) it stands for. The model is the `durability="sync"` path
-only; the async and exit modes are covered by the crash-point table, not by the spec. `Variant`
-picks the code: `Main` (1.3.5), `AppendAllFutures`, `OldBase8055`, `Fix9034`, `HandlerRaise`.
-
-`spec/PutWritesRace.tla` models two threads calling `PregelLoop.put_writes` at once (#8115).
-
-Not modelled: subgraphs, interrupts, `Send`, more than one superstep in a row, real
-databases. One crash and one write failure at most, no retry policy; every TLC run explores fewer than 50 distinct states.
-
-## The traces in plain words
-
-| cfg | result | what it says |
-|---|---|---|
-| 8039_buggy | NoReexecAfterCheckpointAttempt violated | node runs, its write is still in flight, the save starts, crash, resume runs the node again |
-| 8039_fix | no error | all write futures awaited first: no re-run once the checkpoint save has begun |
-| 8039_write_failure | NoCheckpointAfterFailedWrite violated | write fails, the next checkpoint is still saved |
-| 8039_oldbase | NoCheckpointAfterFailedWrite violated | #8055 on its June base: crash ordering fixed, write failure not |
-| 8039_oldbase_crash | no error | same base, crash only |
-| exactly_once | ExactlyOnceSideEffect violated | a crash between the side effect and its write can repeat it: at-least-once is the best any variant gives |
-| 9002 | HandlerAtMostOnce violated | a parallel node fails, resume runs the handler again |
-| 9002_fix | no error | succeeded writes re-applied on resume (#9034) |
-| handler_write | NoHandlerAfterFailedMarker violated | marker write fails, handler runs anyway |
-| handler_write_fix | no error | the write error is raised before the handler |
-| 8115 | NoLostPendingWrite violated | two threads filter and extend the pending list, one write is lost |
-| 8115_lock | no error | a lock around the update |
-
-The tests replay these orders on the real loop: `tests/test_repro_*.py` show the bug,
-`tests/test_fixed_*.py` apply the fix as a patch (`tests/patches.py`) and show it gone. The
-crash is simulated in memory (`tests/crash.py`): when the save begins, a copy of what is
-durable is frozen and a fresh saver resumes from it. The #8115 interleaving is forced with
-events inside `put_writes` (`tests/race.py`); TLC's shortest trace orders the two threads
-differently from the forced one, the lost write is the same.
-
-## Running it
+## Run
 
 ```
-python -m venv .venv && .venv/Scripts/python -m pip install -r requirements.txt
-.venv/Scripts/python -m pytest tests -q
-bash tools/get_tla.sh                                   # tla2tools.jar, checked against tools/tla2tools.sha256
-bash tools/run_tlc.sh spec/8039_buggy.cfg results/tlc_8039_buggy.out
-.venv/Scripts/python tools/make_table.py                # after tests/test_crashpoints.py
+python -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt     # Windows: .venv/Scripts/python
+.venv/bin/python -m pytest tests -q
+bash tools/run_tlc.sh spec/8039_buggy.cfg out.txt       # one cfg; compare with results/tlc_*.out
+.venv/bin/python tools/make_table.py                    # results/table.md, after the tests
+.venv/bin/python notes/fix8055_write_failure.py         # from the repo root
 ```
 
-`notes/evidence/` has the issue reproductions I re-ran on 1.3.5 (#9002, #9397, #9748, #9749),
-with their output. Recorded output goes through `tools/scrub.py` so no local path is kept.
+TLC needs Java (CI uses 21), bash, curl and sha256sum. `tools/run_tlc.sh` fetches the pinned
+`tla2tools.jar` and scrubs the output with `.venv/Scripts/python`, else the `python` on PATH.
+CI (`.github/workflows/ci.yml`) fails if a cfg's verdict differs from the recorded one.
 
-## What I learned
+## What this adds
 
-- The barrier in `_put_checkpoint_after_previous` already propagates failures on 1.3.5. The
-  #8039 defect is only that ordinary-channel futures are never handed to it.
-- A failed `put_writes` is not silent on 1.3.5 in the simple case; it surfaces when the run
-  ends, after the next checkpoint is already saved. In the two-node case it can be lost.
-- Crash simulation in memory is enough to get deterministic tests if the crash freezes the
-  durable state at the exact call, and nothing the dying process does afterwards counts.
+The three bugs and their repros are other people's (see Credits). New here:
 
-## Limits
+1. **Collecting every write future before the save** (the idea of PRs [#8055][8055] and
+   [#9992][9992]), on 1.3.5. It removes the early put (`8039_fix`, `tests/test_fixed_8039_*.py`).
+   A failed write then fails the save: nothing is saved and the retry runs the node again, where
+   unpatched 1.3.5 saves the step and raises at the end (`8039_fix_rerun`,
+   `notes/fix8055_write_failure.txt`). The dropped write error below stays
+   (`dropped_write_error_fix8055`, same note).
+2. **[#9034][9034] and write failures.** It stops the handler re-run on resume (`9002_fix`,
+   `tests/test_fixed_9002.py`). If the error-marker write fails and a sibling node raises, the
+   handler runs twice on 1.3.5 with and without it (`notes/handler_rerun_after_failed_marker.txt`,
+   `9002_fix_write_failure`).
+3. **Two behaviours I found no issue for**, each asserted by a test:
+   - `tests/test_candidate_handler_write_failure.py`: with `durability="sync"`, the marker write
+     of a failed node fails, its `error_handler` runs anyway and the step is saved. Under
+     `ainvoke` the write error is raised before the handler. With more than one task in the step
+     the handler can be scheduled before the marker write is collected, so raising in that wait
+     changes nothing (third run in the handler note; the empty future list was seen by printing
+     it and is recorded only in the docstring of `notes/handler_rerun_after_failed_marker.py`).
+   - `tests/test_candidate_dropped_write_error.py`: one node succeeds, another raises in the same
+     step, and saving the first node's output fails. The caller gets only the node error and the
+     first node runs again on resume, in all three durability modes.
+4. **A crash-point table** (`results/table.md`): every saver call of two graphs in the three
+   durability modes, crashed or failed one at a time, then resumed. 53 rows: 33 agree with the
+   docs, 20 differ. All 20 are on the handler graph and marked #9002; in 11 of them a failed
+   write also never reached the caller.
 
-The model is an abstraction I wrote from reading the code; TLC says an order is enough in
-the model, not that a PR is correct. The tests use `InMemorySaver`; Postgres or SQLite savers
-may order writes differently.
+## The model
+
+`spec/LangGraphCheckpoint.tla`: one superstep with `durability="sync"` on the `invoke` loop. The
+step runs a set of nodes: `Ok` (side effect, output), `Handled` (raises, has an error handler),
+`Flaky` (raises once, no handler). A write is `none`, `submitted`, `durable` or `failed`. Four
+switches pick the code: `CollectAll` and `DrainRaises` (1.3.5 is FALSE, TRUE; #8055's idea on
+1.3.5 is TRUE, TRUE), `HandlerReapply` (#9034), `HandlerDrainRaises` (a failed marker write is
+raised before the handler). `CrashOn` and `FailOn` allow one crash and one failed `put_writes`.
+`spec/PutWritesRace.tla`: two threads in `PregelLoop.put_writes` (#8115), with `UseLock`.
+
+| action | code (1.3.5, `langgraph/pregel/`) |
+|---|---|
+| `RunNode`, `NodeFails` | `_runner.py` L588-628, `_loop.py` L544-583 |
+| `HandlerRuns` | `_loop.py` L1845-1854, L890-955, `_runner.py` L316-334 |
+| `StepStops`, `StepErrs` | `_runner.py` L341-344, `_executor.py` L118-127 |
+| `PutBegin`, `PutDone` | `_loop.py` L1441-1447, L1810-1811 |
+| `PutRaises` | `main.py` L3146-3147 |
+| `RunEnds` | `_executor.py` L114-127 |
+
+Not modelled: more than one step, subgraphs, interrupts, `Send`, `@task`, retry policies, a
+failing `put`, `ainvoke`, the `async` and `exit` durability modes (those two are in the
+crash-point table only).
+
+## TLC results
+
+From `results/tlc_<cfg>.out`. 13 cfgs end in a violation, 10 in no error. States are distinct
+states; on a violation, those found when TLC stopped. Three properties are action properties
+(`PutWaitsForWrites`, `HandlerNotRerun`, `HandlerWaitsForMarker`), the rest are invariants;
+`Terminates` is checked under weak fairness of the step relation.
+
+| cfg | property | verdict | states | what it says |
+|---|---|---|---|---|
+| **Known bugs, 1.3.5** | | | | |
+| 8039_buggy | PutWaitsForWrites | violated | 26 | the checkpoint is put while both node writes are in flight |
+| 8039_write_failure | NoCheckpointPastFailedWrite | violated | 26 | a write fails, the checkpoint after the step is saved anyway |
+| 8039_deferred_error | WriteFailureReported, Terminates | holds | 34 | that failure does reach the caller, when the run ends |
+| 8039_main_no_rerun | ExactlyOnce, Terminates | holds | 34 | with a failed write and no crash, no node runs twice |
+| 9002 | HandlerNotRerun | violated | 47 | handler output saved, sibling raises, resume runs the handler again |
+| 8115 | NoLostPendingWrite | violated | 23 | two threads filter and extend the pending list, one write is lost |
+| **Fix checks** | | | | |
+| 8039_fix | PutWaitsForWrites, NoCheckpointPastFailedWrite, WriteFailureReported, Terminates | holds | 246 | `CollectAll`, two `Ok` nodes, crash and write failure on |
+| 8039_fix_rerun | ExactlyOnce | violated | 30 | `CollectAll`: a failed write fails the save, the retry runs that node again |
+| exactly_once | ExactlyOnce | violated | 28 | `CollectAll`: a crash between side effect and write repeats the node (at-least-once) |
+| 8039_oldbase | NoCheckpointPastFailedWrite | violated | 80 | `CollectAll` with a drain that does not re-raise: saved past a failed write |
+| 8039_oldbase_crash | PutWaitsForWrites, Terminates | holds | 85 | same switches, crash only |
+| dropped_write_error_fix8055 | WriteFailureReported | violated | 16 | `CollectAll`: the step never reaches the save, the write error is still dropped |
+| 9002_fix | HandlerNotRerun, Terminates | holds | 68 | `HandlerReapply`, no faults |
+| 9002_fix_write_failure | HandlerNotRerun | violated | 119 | marker write fails, sibling raises, resume runs node and handler again |
+| 9002_fix_all_faults | HandlerNotRerun | violated | 213 | handler output saved, crash before the marker lands, handler runs again (model only) |
+| handler_write_fix | HandlerWaitsForMarker, WriteFailureReported, Terminates | holds | 26 | `HandlerDrainRaises`, a lone task |
+| 8115_lock | MutualExclusion, NoLostPendingWrite, Terminates | holds | 21 | a lock around read, assign, extend |
+| **No issue found** | | | | |
+| handler_write | HandlerWaitsForMarker | violated | 6 | marker write fails, the handler runs |
+| dropped_write_error | WriteFailureReported | violated | 16 | `Ok` write fails, `Flaky` node raises, the caller gets the node error only |
+| dropped_write_error_rerun | ExactlyOnce | violated | 26 | same run, then resume: the `Ok` node runs again |
+| **Termination, three node kinds, crash and write failure on** | | | | |
+| terminates_main | Terminates | holds | 7,116 | 1.3.5 |
+| terminates_all_fixes | Terminates | holds | 6,287 | all four switches TRUE |
+| terminates_oldbase | Terminates | holds | 6,282 | `CollectAll`, drain does not re-raise |
+
+`tests/test_repro_*.py` show each known bug on the real loop and `tests/test_fixed_*.py` are the
+same tests with the fix applied (`tests/patches.py`). The crash is simulated in memory
+(`tests/crash.py`): when the save begins, a copy of what is durable is frozen and a fresh saver
+resumes from it. The #8115 order is forced with events inside `put_writes` (`tests/race.py`); it
+is not TLC's shortest trace, the lost write is the same.
+
+## Notes
+
+- Every test and note uses `InMemorySaver`. A passing cfg means the ordering holds in the
+  model, not that a PR is correct: `8039_fix` has no failing sibling and `handler_write_fix`
+  has one task; the rows next to them show the rest.
+- `DrainRaises = FALSE` is my reading of #8055's June base. That base was not run, so
+  `8039_oldbase*` and `terminates_oldbase` are model only.
+- `notes/evidence/` has issue repros re-run on 1.3.5 with their output (#9002, #9397, #9748,
+  #9749). Recorded output goes through `tools/scrub.py`, which removes local paths.
 
 ## Credits
 
-The bugs and their first reproductions: #8039 (and the SIGKILL repros by sajjadanwar0,
-safal207, rushjam; cuhawk's in-process pytest; the four-variant comparison by LucaFrancoAtlas;
-mstevens843's [crashpoint](https://github.com/mstevens843/crashpoint) and result check),
-#8115 (binghaoxiaoha's end-to-end repro; the lock PRs #8114, #9668, #10219), #9002 (Rainmemery's
-fix #9034). Fix work: #8055, #9992 (Devpaul-01), bigboateng/langgraph#1. The at-least-once point
-was made in the #8039 thread by renezander030 and vasilisnasopoulos
-([proofs](https://github.com/vasilisnasopoulos/vortex-dse-cslot-proofs)). Related: #9397, #9748,
-#9749, #9765, safal207's
-[recovery benchmark](https://github.com/safal207/ContractGraph-QA/tree/main/benchmarks/langgraph-recovery-safety-v0.1).
+- [#8039][8039]: SIGKILL repros by sajjadanwar0, safal207 and rushjam; cuhawk's in-process
+  pytest; the four-variant comparison by LucaFrancoAtlas; mstevens843's
+  [crashpoint](https://github.com/mstevens843/crashpoint) and result check. The at-least-once
+  point was made in that thread by renezander030 and vasilisnasopoulos
+  ([proofs](https://github.com/vasilisnasopoulos/vortex-dse-cslot-proofs)).
+- [#8115][8115]: binghaoxiaoha's end-to-end repro; the lock PRs
+  [#8114](https://github.com/langchain-ai/langgraph/pull/8114),
+  [#9668](https://github.com/langchain-ai/langgraph/pull/9668) and
+  [#10219](https://github.com/langchain-ai/langgraph/pull/10219).
+- [#9002][9002]: Rainmemery's fix [#9034][9034].
+- Fix work for #8039: [#8055][8055], [#9992][9992] (Devpaul-01), bigboateng/langgraph#1.
+- Related: [#9397](https://github.com/langchain-ai/langgraph/issues/9397),
+  [#9748](https://github.com/langchain-ai/langgraph/issues/9748),
+  [#9749](https://github.com/langchain-ai/langgraph/issues/9749),
+  [#9765](https://github.com/langchain-ai/langgraph/issues/9765), and safal207's
+  [recovery benchmark](https://github.com/safal207/ContractGraph-QA/tree/main/benchmarks/langgraph-recovery-safety-v0.1).
+
+[8039]: https://github.com/langchain-ai/langgraph/issues/8039
+[8115]: https://github.com/langchain-ai/langgraph/issues/8115
+[9002]: https://github.com/langchain-ai/langgraph/issues/9002
+[8055]: https://github.com/langchain-ai/langgraph/pull/8055
+[9992]: https://github.com/langchain-ai/langgraph/pull/9992
+[9034]: https://github.com/langchain-ai/langgraph/pull/9034
