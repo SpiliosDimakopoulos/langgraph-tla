@@ -5,7 +5,9 @@ pytest files that replay the model's counterexamples on the real library. Pinned
 `langgraph==1.3.5` and `langgraph-checkpoint==4.4.1` (`requirements.txt`).
 
 It covers three persistence bugs, [#8039][8039], [#8115][8115] and [#9002][9002]: which order of
-events is enough for each, and what the proposed fixes do on 1.3.5.
+events is enough for each, and what the proposed fixes do on 1.3.5. Two tools grew out of it:
+crash-consistency checks any checkpoint saver can run (`recovery/`), and a differential fuzzer
+over generated graphs (`fuzz/`).
 
 ## Run
 
@@ -16,6 +18,9 @@ python -m venv .venv
 bash tools/run_tlc.sh spec/8039_buggy.cfg out.txt       # one cfg; compare with results/tlc_*.out
 .venv/bin/python tools/make_table.py                    # results/table.md, after the tests
 .venv/bin/python notes/fix8055_write_failure.py         # from the repo root
+.venv/bin/python tools/run_recovery.py                  # results/recovery/; REDIS_URL etc. add savers
+FUZZ_N=120 .venv/bin/python -m pytest tests/test_fuzz.py -q   # collects out/divergences.jsonl
+.venv/bin/python tools/fuzz_replay.py                   # those divergences, one row per signature
 ```
 
 TLC needs Java (CI uses 21), bash, curl and sha256sum. `tools/run_tlc.sh` fetches the pinned
@@ -50,6 +55,30 @@ The three bugs and their repros are other people's (see Credits). New here:
    docs, 27 differ. All 27 are on the handler graph, whose unfaulted run already shows #9002; in
    11 of them a failed write also never reached the caller. SqliteSaver gives the same rows and
    CI runs PostgresSaver against them.
+5. **Crash-consistency checks for any saver** (`recovery/`). A saver is registered with
+   `@checkpointer_test` from `langgraph-checkpoint-conformance`, the suite third-party savers
+   already run, and checked for what that suite leaves out: a crash or a failed call at a chosen
+   `put` or `put_writes`, before the store sees it, or after the store took it and the answer was
+   lost. Four families: `durable_after_crash`, `idempotent_retry`, `failed_call_atomic`,
+   `concurrent_put_writes`. Each fails on a saver built to break it
+   (`tests/test_recovery_teeth.py`). On 1.3.5 both SqliteSavers pass all four; InMemorySaver keeps
+   the first half of a `put_writes` batch that raised. The CI job `savers` runs the same checks on
+   PostgresSaver, AsyncRedisSaver, ValkeySaver, DynamoDBSaver and MongoDBSaver in service
+   containers (`recovery/savers.py` names the environment variable each needs).
+   ```python
+   from recovery import validate_recovery
+   report = await validate_recovery(my_checkpointer)   # the @checkpointer_test object
+   report.print_report()
+   ```
+6. **A differential fuzzer** (`fuzz/`). Hypothesis builds a graph of 2 to 5 nodes (optional
+   reducers, raise-once nodes, `error_handler`, `RetryPolicy`, conditional edges, `Send`,
+   `interrupt()`, subgraphs), picks one saver fault (fail, crash or lost answer on `put`,
+   `put_writes` or `get_tuple`) and a durability mode, runs it on InMemorySaver and on a sqlite
+   file through `invoke` and `ainvoke`, and resumes until the thread completes. The oracles are
+   differences: faulted against clean, sync against async, saver against saver. Five findings are
+   minimised to standalone scripts in `fuzz/findings/`, whose output CI checks; two have no
+   earlier report: `get_state().next == ()` on a thread that still has nodes to run after a failed
+   `put`, and a write error that never reaches the caller when a later node raises.
 
 ## The model
 

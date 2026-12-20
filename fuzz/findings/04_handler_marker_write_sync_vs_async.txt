@@ -1,0 +1,5 @@
+invoke raised: put_writes failed for the error marker
+  after first call: complete = True | calls: ['b', 'handler']
+ainvoke raised: put_writes failed for the error marker
+  after first call: complete = False | calls: ['b']
+  after resume: calls: ['b', 'b', 'handler'] | values: {'log': ['handled']}

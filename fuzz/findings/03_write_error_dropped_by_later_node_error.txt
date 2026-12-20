@@ -1,0 +1,2 @@
+sync | saver errors raised: 1 | caller saw: ["ValueError('c failed')", None] | nodes: ['a', 'b', 'c', 'c']
+async | saver errors raised: 1 | caller saw: ["ValueError('c failed')", None] | nodes: ['a', 'b', 'c', 'c']

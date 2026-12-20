@@ -1,0 +1,4 @@
+sync first process: process died | handler write stored: True | calls: ['b', 'handler']
+  after resume: calls: ['b', 'handler', 'handler'] | values: {'log': ['handled']}
+async first process: process died | handler write stored: True | calls: ['b', 'handler']
+  after resume: calls: ['b', 'handler', 'handler'] | values: {'log': ['handled']}

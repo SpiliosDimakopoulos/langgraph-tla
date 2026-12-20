@@ -1,0 +1,8 @@
+sync invoke raised: put failed
+  next: () | values: {'log': ['a']} | tasks: ['a']
+  looks finished: True | nodes run so far: ['a']
+  after invoke(None): {'log': ['a', 'b', 'c']} | nodes run: ['a', 'b', 'c']
+async invoke raised: put failed
+  next: () | values: {'log': ['a']} | tasks: ['a']
+  looks finished: True | nodes run so far: ['a', 'b']
+  after invoke(None): {'log': ['a', 'b', 'c']} | nodes run: ['a', 'b', 'b', 'c']

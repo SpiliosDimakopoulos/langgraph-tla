@@ -1,0 +1,6 @@
+invoke raised: put_writes failed for a
+  nodes run after the failed write: ['b', 'c']
+  thread complete: True | step: 3 | values: {'log': ['a', 'b', 'c']}
+ainvoke raised: put_writes failed for a
+  nodes run after the failed write: ['b', 'c']
+  thread complete: True | step: 3 | values: {'log': ['a', 'b', 'c']}

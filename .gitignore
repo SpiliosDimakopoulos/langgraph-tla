@@ -5,3 +5,5 @@ tools/tla2tools.jar
 states/
 *.tmp
 *_TTrace_*
+out/
+.hypothesis/
