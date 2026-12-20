@@ -11,6 +11,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 REPROS = {
     "dynamodb_partial_put_writes": "DYNAMODB_ENDPOINT",
     "valkey_resent_put_listed_twice": "VALKEY_URL",
+    "redis_pydantic_state_returned_as_dict": "REDIS_URL",
 }
 
 

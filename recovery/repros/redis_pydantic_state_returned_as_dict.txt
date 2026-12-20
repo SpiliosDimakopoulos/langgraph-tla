@@ -1,0 +1,4 @@
+InMemorySaver item=Item(x=1) pair=Pair(a=1, b=2)
+InMemorySaver resumed out=3
+RedisSaver    item={'lc': 2, 'type': 'constructor', 'id': ['__main__', 'Item'], 'kwargs': {'x': 1}} pair=[1, 2]
+RedisSaver    resumed AttributeError: 'dict' object has no attribute 'x'
