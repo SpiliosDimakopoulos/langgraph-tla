@@ -1,7 +1,8 @@
 """#9002: an error handler that already succeeded runs again on resume.
 
-TLC trace (results/tlc_9002.out): NodeFails -> MarkerDurable -> HandlerRuns
--> HandlerWriteDurable -> SiblingFails -> HResume -> HandlerRuns. On resume
+TLC trace (results/tlc_9002.out), HandlerNotRerun violated: NodeFails(a) ->
+HandlerRuns(a) -> NodeRaises(b) -> WriteDurable(a, task) -> WriteDurable(a,
+handler) -> StepStops -> StepErrs -> Resume -> HandlerRuns(a). On resume
 _resume_error_handlers_if_applicable (_loop.py L936-955) prepares a fresh
 handler task and never gives it back its saved writes. The graph is the one
 from the issue.

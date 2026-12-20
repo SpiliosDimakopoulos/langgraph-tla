@@ -28,15 +28,16 @@ _put_writes = _loop.PregelLoop.put_writes
 
 
 def _new_invocation(self):
-    with _commits:
-        _committed[self.checkpointer] = collections.Counter()
+    if self.checkpointer is not None:
+        with _commits:
+            _committed[self.checkpointer] = collections.Counter()
     return _enter(self)
 
 
 def _note_commit(self, task_id, writes, *, cached=False):
     _put_writes(self, task_id, writes, cached=cached)
     task = getattr(self, "tasks", {}).get(task_id)
-    if task is not None:
+    if task is not None and self.checkpointer is not None:
         with _commits:
             _committed.setdefault(self.checkpointer, collections.Counter())[task.name] += 1
             _commits.notify_all()

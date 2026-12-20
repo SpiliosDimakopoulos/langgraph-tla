@@ -22,10 +22,13 @@ FILES = {"memory": "crashpoints.json", "sqlite": "crashpoints_sqlite.json",
 DOCS = "https://docs.langchain.com/oss/python/langgraph/durable-execution#durability-modes"
 PENDING = "https://docs.langchain.com/oss/python/langgraph/persistence#pending-writes"
 
-# The node whose runs are counted, and its own output write (task, channel)
-# where that can be told apart from other writes.
+# The node whose runs are counted, and whether a saved write (task, channel)
+# is that node's own output.
 COUNTED = {"charge": "charge", "handler": "h"}
-OUTPUT_WRITE = {"charge": ["charge", "charges"]}
+OUTPUT_WRITE = {
+    "charge": lambda task, channel: (task, channel) == ("charge", "charges"),
+    "handler": lambda task, channel: "node_error_handler" in task and channel == "log",
+}
 
 
 def record(saver):
@@ -55,8 +58,8 @@ def rows(data):
         # One run, plus one re-run per crash unless the node's output write
         # was saved before the crash (pending writes are not re-run).
         allowed = 1
-        if fault == "crash" and OUTPUT_WRITE.get(graph) not in (
-                w[1:3] for w in c["durable"]["writes"]):
+        if fault == "crash" and not any(
+                OUTPUT_WRITE[graph](*w[1:3]) for w in c["durable"]["writes"]):
             allowed = 2
         over = effects > allowed
         if fault == "crash":
@@ -75,12 +78,16 @@ def rows(data):
 
 
 def differences(saver, data, memory):
+    # Points only one of the two savers reaches show up with every field missing
+    # on the other side.
+    ours = {key[:3] + (key[3]["id"],): key[3] for key in cells(memory)}
     theirs = {key[:3] + (key[3]["id"],): key[3] for key in cells(data)}
-    for graph, mode, fault, m in cells(memory):
-        d = theirs.get((graph, mode, fault, m["id"]), {})
+    for point in sorted(set(ours) | set(theirs), key=str):
+        graph, mode, fault, fid = point
+        m, d = ours.get(point, {}), theirs.get(point, {})
         for field in sorted(set(m) | set(d)):
             if m.get(field) != d.get(field):
-                yield (f"| {saver} | {mode} | {graph} | {fault} | `{m['id']}` | {field} "
+                yield (f"| {saver} | {mode} | {graph} | {fault} | `{fid}` | {field} "
                        f"| `{m.get(field)}` | `{d.get(field)}` |")
 
 
@@ -104,6 +111,9 @@ def main():
         "call starts and a fresh process resumes from what was saved; `fail` = the",
         "put_writes call raises once and the same process carries on (a failing put is",
         "out of scope here; tests/test_repro_8039_write_failure.py covers it).",
+        "Both faults fire before the saver stores anything, so a saver that keeps part",
+        "of a failed batch (InMemorySaver stores value by value) plays no part here;",
+        "SqliteSaver, which writes a batch in one statement, gives the same rows.",
         "",
         "Schedule: every saver call finishes before the thread that submitted it goes on",
         "(`in_submission_order`, tests/crashpoints.py). langgraph itself leaves the order",

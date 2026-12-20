@@ -8,6 +8,9 @@ writes next to the checkpoint of that step. `crash` = the process dies when the
 call starts and a fresh process resumes from what was saved; `fail` = the
 put_writes call raises once and the same process carries on (a failing put is
 out of scope here; tests/test_repro_8039_write_failure.py covers it).
+Both faults fire before the saver stores anything, so a saver that keeps part
+of a failed batch (InMemorySaver stores value by value) plays no part here;
+SqliteSaver, which writes a batch in one statement, gives the same rows.
 
 Schedule: every saver call finishes before the thread that submitted it goes on
 (`in_submission_order`, tests/crashpoints.py). langgraph itself leaves the order
@@ -36,10 +39,10 @@ of background saver calls open, so each row is one of the outcomes it allows.
 | sync | handler | crash | `put/0/0` | 0 | 2 | 2 | crash | agrees | no issue |
 | sync | handler | crash | `put_writes/0/a/__error__,__error_source_node__/0` | 0 | 2 | 2 | crash | agrees | no issue |
 | sync | handler | crash | `put_writes/0/a, node_error_handler, 0000000000/log/0` | 1 | 3 | 2 | crash | differs | #9002 |
-| sync | handler | crash | `put_writes/0/b/__error__/0` | 1 | 2 | 2 | crash | agrees | no issue |
-| sync | handler | crash | `put_writes/0/b/log/0` | 1 | 2 | 2 | crash | agrees | no issue |
-| sync | handler | crash | `put_writes/0/a, node_error_handler, 0000000000/log/1` | 2 | 3 | 2 | crash | differs | #9002 |
-| sync | handler | crash | `put/1/0` | 2 | 3 | 2 | crash | differs | #9002 |
+| sync | handler | crash | `put_writes/0/b/__error__/0` | 1 | 2 | 1 | crash | differs | #9002 |
+| sync | handler | crash | `put_writes/0/b/log/0` | 1 | 2 | 1 | crash | differs | #9002 |
+| sync | handler | crash | `put_writes/0/a, node_error_handler, 0000000000/log/1` | 2 | 3 | 1 | crash | differs | #9002 |
+| sync | handler | crash | `put/1/0` | 2 | 3 | 1 | crash | differs | #9002 |
 | sync | handler | fail | `put_writes/-1/__start__/branch:to:a,branch:to:b,log/0` | - | 2 | 1 | no | differs | #9002; unsurfaced write: no issue |
 | sync | handler | fail | `put_writes/0/a/__error__,__error_source_node__/0` | - | 2 | 1 | no | differs | #9002; unsurfaced write: no issue |
 | sync | handler | fail | `put_writes/0/a, node_error_handler, 0000000000/log/0` | - | 2 | 1 | no | differs | #9002; unsurfaced write: no issue |
@@ -58,10 +61,10 @@ of background saver calls open, so each row is one of the outcomes it allows.
 | async | handler | crash | `put/0/0` | 0 | 2 | 2 | crash | agrees | no issue |
 | async | handler | crash | `put_writes/0/a/__error__,__error_source_node__/0` | 0 | 2 | 2 | crash | agrees | no issue |
 | async | handler | crash | `put_writes/0/a, node_error_handler, 0000000000/log/0` | 1 | 3 | 2 | crash | differs | #9002 |
-| async | handler | crash | `put_writes/0/b/__error__/0` | 1 | 2 | 2 | crash | agrees | no issue |
-| async | handler | crash | `put_writes/0/b/log/0` | 1 | 2 | 2 | crash | agrees | no issue |
-| async | handler | crash | `put_writes/0/a, node_error_handler, 0000000000/log/1` | 2 | 3 | 2 | crash | differs | #9002 |
-| async | handler | crash | `put/1/0` | 2 | 3 | 2 | crash | differs | #9002 |
+| async | handler | crash | `put_writes/0/b/__error__/0` | 1 | 2 | 1 | crash | differs | #9002 |
+| async | handler | crash | `put_writes/0/b/log/0` | 1 | 2 | 1 | crash | differs | #9002 |
+| async | handler | crash | `put_writes/0/a, node_error_handler, 0000000000/log/1` | 2 | 3 | 1 | crash | differs | #9002 |
+| async | handler | crash | `put/1/0` | 2 | 3 | 1 | crash | differs | #9002 |
 | async | handler | fail | `put_writes/-1/__start__/branch:to:a,branch:to:b,log/0` | - | 2 | 1 | no | differs | #9002; unsurfaced write: no issue |
 | async | handler | fail | `put_writes/0/a/__error__,__error_source_node__/0` | - | 2 | 1 | no | differs | #9002; unsurfaced write: no issue |
 | async | handler | fail | `put_writes/0/a, node_error_handler, 0000000000/log/0` | - | 2 | 1 | no | differs | #9002; unsurfaced write: no issue |
@@ -72,8 +75,8 @@ of background saver calls open, so each row is one of the outcomes it allows.
 | exit | handler | crash | `put/0/0` | 1 | 2 | 2 | crash | agrees | no issue |
 | exit | handler | crash | `put_writes/0/a/__error__,__error_source_node__/0` | 1 | 2 | 2 | crash | agrees | no issue |
 | exit | handler | crash | `put_writes/0/a, node_error_handler, 0000000000/log/0` | 1 | 2 | 2 | crash | agrees | no issue |
-| exit | handler | crash | `put_writes/0/b/__error__/0` | 1 | 2 | 2 | crash | agrees | no issue |
-| exit | handler | crash | `put/1/0` | 2 | 3 | 2 | crash | differs | #9002 |
+| exit | handler | crash | `put_writes/0/b/__error__/0` | 1 | 2 | 1 | crash | differs | #9002 |
+| exit | handler | crash | `put/1/0` | 2 | 3 | 1 | crash | differs | #9002 |
 | exit | handler | fail | `put_writes/0/a/__error__,__error_source_node__/0` | - | 2 | 1 | no | differs | #9002; unsurfaced write: no issue |
 | exit | handler | fail | `put_writes/0/a, node_error_handler, 0000000000/log/0` | - | 2 | 1 | no | differs | #9002; unsurfaced write: no issue |
 | exit | handler | fail | `put_writes/0/b/__error__/0` | - | 2 | 1 | no | differs | #9002; unsurfaced write: no issue |
