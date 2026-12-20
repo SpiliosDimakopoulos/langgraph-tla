@@ -35,8 +35,11 @@ g.add_edge("c", END)
 graph = g.compile(checkpointer=Saver())
 cfg = {"configurable": {"thread_id": "1"}}
 
+# Under durability="async" node b may start before the failed put is seen, or not:
+# which nodes ran is timing, so that run prints only what does not depend on it.
 for durability in ("sync", "async"):
     calls.clear()
+    ran = (lambda: calls) if durability == "sync" else (lambda: "(timing)")
     graph.checkpointer = Saver()
     try:
         graph.invoke({"log": []}, cfg, durability=durability)
@@ -44,6 +47,6 @@ for durability in ("sync", "async"):
         print(durability, "invoke raised:", e)
     st = graph.get_state(cfg)
     print("  next:", st.next, "| values:", st.values, "| tasks:", [t.name for t in st.tasks])
-    print("  looks finished:", not st.next, "| nodes run so far:", calls)
+    print("  looks finished:", not st.next, "| nodes run so far:", ran())
     graph.invoke(None, cfg, durability=durability)
-    print("  after invoke(None):", graph.get_state(cfg).values, "| nodes run:", calls)
+    print("  after invoke(None):", graph.get_state(cfg).values, "| nodes run:", ran())
