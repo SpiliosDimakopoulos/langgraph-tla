@@ -1,0 +1,6 @@
+1.3.5: first run raised RuntimeError, calls {'a': 1, 'h': 1, 'b': 1}, saved writes ['__error__', 'log']
+1.3.5: after resume calls {'a': 2, 'h': 2, 'b': 2}, log ['h#2', 'b ok']
+1.3.5 + #9034: first run raised RuntimeError, calls {'a': 1, 'h': 1, 'b': 1}, saved writes ['__error__', 'log']
+1.3.5 + #9034: after resume calls {'a': 2, 'h': 2, 'b': 2}, log ['h#2', 'b ok']
+1.3.5 + #9034 + marker failure raised: first run raised RuntimeError, calls {'a': 1, 'h': 1, 'b': 1}, saved writes ['__error__', 'log']
+1.3.5 + #9034 + marker failure raised: after resume calls {'a': 2, 'h': 2, 'b': 2}, log ['h#2', 'b ok']

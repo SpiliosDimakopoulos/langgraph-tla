@@ -1,260 +1,338 @@
 ------------------------- MODULE LangGraphCheckpoint -------------------------
 (***************************************************************************)
 (* One superstep of LangGraph's Pregel loop and what a restarted process   *)
-(* sees afterwards, langgraph 1.3.5 (pregel/_loop.py), durability="sync".  *)
+(* sees afterwards, langgraph 1.3.5, durability="sync", the sync loop.     *)
 (*                                                                         *)
-(* Two independent axes, chosen by Axis:                                   *)
-(*   "node"    a node with a side effect, its put_writes and the save of   *)
-(*             the next checkpoint (issue #8039, PR #8055).                *)
-(*   "handler" a node that fails into an error handler while a sibling     *)
-(*             fails too, then a resume (issue #9002, PR #9034), and the   *)
-(*             durability of the error marker the handler waits for.       *)
+(* The step runs a set of nodes at once. A node is one of three kinds:     *)
+(*   Ok       runs a side effect and returns an output;                    *)
+(*   Handled  raises and has an error_handler, which runs a side effect    *)
+(*            and returns an output (the node a of issue #9002);           *)
+(*   Flaky    raises the first time it runs and has no handler, then       *)
+(*            behaves like Ok (the node b of #9002).                       *)
 (*                                                                         *)
-(* Writes and checkpoints are abstracted to their persistence state; the   *)
-(* background executor is modelled as writes that become durable or fail   *)
-(* at any later point. Nothing here models subgraphs, Send, @task or the   *)
-(* async loop.                                                             *)
+(* A write is abstracted to its persistence state, the checkpoint to       *)
+(* whether the one after the step is durable. The background executor is   *)
+(* the nondeterminism: a submitted write lands or fails at any later       *)
+(* point. The code under test is chosen by four switches:                  *)
+(*                                                                         *)
+(*   CollectAll, DrainRaises        1.3.5 is FALSE, TRUE; PR #8055 on      *)
+(*                                  1.3.5 is TRUE, TRUE; PR #8055 on its   *)
+(*                                  June base is TRUE, FALSE               *)
+(*   HandlerReapply                 PR #9034                               *)
+(*   HandlerDrainRaises             the sync loop raising a failed marker  *)
+(*                                  write as the async loop does           *)
+(*                                                                         *)
+(* Not here: more than one step, subgraphs, interrupts, Send, @task,       *)
+(* retry policies, the async loop, the other durability modes.             *)
 (***************************************************************************)
 EXTENDS Naturals
 
 CONSTANTS
-    Axis,       \* "node" | "handler"
-    Variant,    \* "Main" | "AppendAllFutures" | "OldBase8055" | "Fix9034" | "HandlerRaise"
-    CrashOn,    \* the process may die once
-    FailOn      \* one put_writes call may fail
+    Ok, Handled, Flaky,     \* the nodes of the step, by kind
+    CollectAll,             \* the save waits for every put_writes future
+    DrainRaises,            \* that wait re-raises a failed write
+    HandlerReapply,         \* a resumed handler task gets its saved writes
+    HandlerDrainRaises,     \* a failed marker write is raised before the handler
+    CrashOn,                \* the process may die once
+    FailOn                  \* one put_writes call may fail
 
-ASSUME Axis \in {"node", "handler"}
-ASSUME Variant \in {"Main", "AppendAllFutures", "OldBase8055", "Fix9034", "HandlerRaise"}
-ASSUME CrashOn \in BOOLEAN /\ FailOn \in BOOLEAN
+Nodes == Ok \cup Handled \cup Flaky
+
+ASSUME /\ Ok \cap Handled = {} /\ Ok \cap Flaky = {} /\ Handled \cap Flaky = {}
+       /\ Nodes # {}
+ASSUME {CollectAll, DrainRaises, HandlerReapply, HandlerDrainRaises,
+        CrashOn, FailOn} \subseteq BOOLEAN
+
+\* The put_writes call of a node's task: the output of an Ok or Flaky node,
+\* the ERROR and ERROR_SOURCE_NODE marker of a Handled one. A Flaky node's
+\* ERROR write is left out: nothing reads it, the node runs again on resume.
+Out(n) == <<n, "task">>
+\* The put_writes call of the handler task of a Handled node.
+HOut(n) == <<n, "handler">>
+WriteIds == {Out(n) : n \in Nodes} \cup {HOut(n) : n \in Handled}
 
 WriteStates == {"none", "submitted", "durable", "failed"}
 
 VARIABLES
-    \* node axis
-    phase,      \* "off" | "start" | "ran" | "saving" | "done" | "erred" | "down"
-    effects,    \* times the node's side effect ran
-    w,          \* persistence of the node's write
-    ckpt,       \* durable checkpoint: "input" (before the node) | "after"
-    attempted,  \* a save of the checkpoint after the node has begun
-    reexec,     \* history: the node ran after such a save had begun
-    \* handler axis
-    hphase,     \* "off" | "start" | "afail" | "handled" | "erred" | "done"
-    m,          \* persistence of the ERROR / ERROR_SOURCE_NODE marker write
-    hEff,       \* times the handler's side effect ran
-    hw,         \* persistence of the handler's own write
-    hTwice,     \* history: handler ran although its earlier write was durable
-    hNoMarker,  \* history: handler ran although the marker write had failed
-    bFails,     \* the sibling's transient failure has happened
-    \* faults
-    crashes, fails
+    status,     \* of the run: "running" | "stopping" | "saving" | "saved"
+                \*   | "done" | "erred" | "down"
+    ts,         \* per node, its task in this process:
+                \*   "todo" | "ok" | "raised" | "resumed" | "handled"
+    wr,         \* persistence of each put_writes call
+    ckpt,       \* latest durable checkpoint: "input" (before the step) | "after"
+    seen,       \* what the caller of the last invoke got: "none" | "node" | "write"
+    runs,       \* per node, times its side effect ran
+    hruns,      \* per Handled node, times its handler's side effect ran
+    flaked,     \* Flaky nodes that have had their failure
+    crashed, writeFailed    \* the fault budget, spent or not
 
-nodeVars == <<phase, effects, w, ckpt, attempted, reexec>>
-handlerVars == <<hphase, m, hEff, hw, hTwice, hNoMarker, bFails>>
-vars == <<nodeVars, handlerVars, crashes, fails>>
+vars == <<status, ts, wr, ckpt, seen, runs, hruns, flaked, crashed, writeFailed>>
 
 TypeOK ==
-    /\ w \in WriteStates /\ m \in WriteStates /\ hw \in WriteStates
+    /\ status \in {"running", "stopping", "saving", "saved", "done", "erred", "down"}
+    /\ ts \in [Nodes -> {"todo", "ok", "raised", "resumed", "handled"}]
+    /\ wr \in [WriteIds -> WriteStates]
     /\ ckpt \in {"input", "after"}
-    /\ effects \in Nat /\ hEff \in Nat
+    /\ seen \in {"none", "node", "write"}
+    /\ runs \in [Nodes -> Nat]
+    /\ hruns \in [Handled -> Nat]
+    /\ flaked \subseteq Flaky
+    /\ crashed \in BOOLEAN /\ writeFailed \in BOOLEAN
 
 Init ==
-    /\ phase = IF Axis = "node" THEN "start" ELSE "off"
-    /\ effects = 0 /\ w = "none" /\ ckpt = "input"
-    /\ attempted = FALSE /\ reexec = FALSE
-    /\ hphase = IF Axis = "handler" THEN "start" ELSE "off"
-    /\ m = "none" /\ hEff = 0 /\ hw = "none"
-    /\ hTwice = FALSE /\ hNoMarker = FALSE /\ bFails = 0
-    /\ crashes = 0 /\ fails = 0
+    /\ status = "running"
+    /\ ts = [n \in Nodes |-> "todo"]
+    /\ wr = [x \in WriteIds |-> "none"]
+    /\ ckpt = "input"
+    /\ seen = "none"
+    /\ runs = [n \in Nodes |-> 0]
+    /\ hruns = [n \in Handled |-> 0]
+    /\ flaked = {}
+    /\ crashed = FALSE /\ writeFailed = FALSE
+
+InFlight == \E x \in WriteIds : wr[x] = "submitted"
+SomeFailed == \E x \in WriteIds : wr[x] = "failed"
 
 ---------------------------------------------------------------------------
-(* Node axis                                                               *)
+(* Tasks                                                                   *)
 
-\* The runner executes the task; on success commit() calls put_writes, which
-\* submits checkpointer.put_writes to the background executor (L544-572).
-RunNode ==
-    /\ phase = "start"
-    /\ effects' = effects + 1
-    /\ w' = "submitted"
-    /\ phase' = "ran"
-    /\ reexec' = (reexec \/ attempted)
-    /\ UNCHANGED <<ckpt, attempted, handlerVars, crashes, fails>>
+\* The runner executes the task; commit() (_runner.py L588-628) calls
+\* put_writes, which submits checkpointer.put_writes to the background
+\* executor (_loop.py L544-572).
+RunNode(n) ==
+    /\ status = "running" /\ ts[n] = "todo"
+    /\ n \in Ok \cup flaked
+    /\ runs' = [runs EXCEPT ![n] = @ + 1]
+    /\ wr' = [wr EXCEPT ![Out(n)] = "submitted"]
+    /\ ts' = [ts EXCEPT ![n] = "ok"]
+    /\ UNCHANGED <<status, ckpt, seen, hruns, flaked, crashed, writeFailed>>
 
-PutWritesDurable ==
-    /\ w = "submitted"
-    /\ w' = "durable"
-    /\ UNCHANGED <<phase, effects, ckpt, attempted, reexec, handlerVars, crashes, fails>>
+NodeRaises(n) ==
+    /\ status = "running" /\ ts[n] = "todo"
+    /\ n \in Flaky \ flaked
+    /\ flaked' = flaked \cup {n}
+    /\ ts' = [ts EXCEPT ![n] = "raised"]
+    /\ UNCHANGED <<status, wr, ckpt, seen, runs, hruns, crashed, writeFailed>>
 
-PutWritesFail ==
-    /\ FailOn /\ fails = 0
-    /\ w = "submitted"
-    /\ w' = "failed"
-    /\ fails' = fails + 1
-    /\ UNCHANGED <<phase, effects, ckpt, attempted, reexec, handlerVars, crashes>>
+\* commit() appends ERROR and ERROR_SOURCE_NODE (_runner.py L611-617) and
+\* the put_writes future joins _error_handler_write_futs (_loop.py L580-583).
+NodeFails(n) ==
+    /\ status = "running" /\ ts[n] = "todo"
+    /\ n \in Handled
+    /\ wr' = [wr EXCEPT ![Out(n)] = "submitted"]
+    /\ ts' = [ts EXCEPT ![n] = "raised"]
+    /\ UNCHANGED <<status, ckpt, seen, runs, hruns, flaked, crashed, writeFailed>>
 
-\* What _put_checkpoint_after_previous waits for before it calls put.
-\* Main: only futures of writes to a DeltaChannel are collected (L573-576,
-\*   L1441) and awaited (L1810-1811); an ordinary write is not waited for.
-\* AppendAllFutures: every put_writes future is collected; fut.result()
-\*   (L1811) re-raises a failure, see PutRaises.
-\* OldBase8055: PR #8055 on its June base, which drained the collected
-\*   futures with concurrent.futures.wait: waits, but does not re-raise.
-SaveMayBegin ==
-    CASE Variant = "AppendAllFutures" -> w = "durable"
-      [] Variant = "OldBase8055"      -> w \in {"durable", "failed"}
-      [] OTHER                        -> TRUE
+\* Two ways to a handler run.
+\* "raised": the node failed in this process. schedule_error_handler
+\*   (_loop.py L1845-1854) drains the marker futures with
+\*   concurrent.futures.wait, which waits and does not re-raise, and the
+\*   runner submits the handler task whatever writes it was handed back at
+\*   L1876-1877 (_runner.py L316-334). With more than one task in the step
+\*   commit() runs as a done callback of the task's future while the main
+\*   thread, woken by the same future, may already be in
+\*   schedule_error_handler: the list of marker futures is still empty and
+\*   nothing is waited for (notes/handler_rerun_after_failed_marker.py).
+\*   A lone task is committed inline first (_runner.py L211-240).
+\* "resumed": the marker was loaded with the checkpoint. tick() prepares a
+\*   fresh handler task (_loop.py L703-704, L890-955) and the runner takes
+\*   the tasks that have no writes (main.py L3127).
+HandlerRuns(n) ==
+    /\ status = "running" /\ n \in Handled
+    /\ \/ /\ ts[n] = "raised"
+          /\ \/ wr[Out(n)] = "durable"
+             \/ ~HandlerDrainRaises /\ wr[Out(n)] = "failed"
+             \/ Nodes # {n} /\ wr[Out(n)] = "submitted"
+       \/ /\ ts[n] = "resumed"
+          /\ ~(HandlerReapply /\ wr[HOut(n)] = "durable")
+    /\ hruns' = [hruns EXCEPT ![n] = @ + 1]
+    \* put_writes replaces the task's saved writes only when the new call
+    \* lands; the fate of a second call over a saved output is not tracked
+    /\ wr' = [wr EXCEPT ![HOut(n)] = IF @ = "durable" THEN @ ELSE "submitted"]
+    /\ ts' = [ts EXCEPT ![n] = "handled"]
+    /\ UNCHANGED <<status, ckpt, seen, runs, flaked, crashed, writeFailed>>
 
+HandlerSkipped(n) ==
+    /\ status = "running" /\ n \in Handled
+    /\ ts[n] = "resumed"
+    /\ HandlerReapply /\ wr[HOut(n)] = "durable"
+    /\ ts' = [ts EXCEPT ![n] = "handled"]
+    /\ UNCHANGED <<status, wr, ckpt, seen, runs, hruns, flaked, crashed, writeFailed>>
+
+\* An exception that leaves the loop is seen by the caller only after
+\* BackgroundExecutor.__exit__ has waited for every write
+\* (_executor.py L114-115), hence ~InFlight here and below.
+HandlerRaises(n) ==
+    /\ HandlerDrainRaises
+    /\ status = "running" /\ n \in Handled
+    /\ ts[n] = "raised" /\ wr[Out(n)] = "failed"
+    /\ ~InFlight
+    /\ status' = "erred"
+    /\ seen' = "write"
+    /\ UNCHANGED <<ts, wr, ckpt, runs, hruns, flaked, crashed, writeFailed>>
+
+---------------------------------------------------------------------------
+(* The background executor                                                 *)
+
+WriteDurable(x) ==
+    /\ wr[x] = "submitted"
+    /\ wr' = [wr EXCEPT ![x] = "durable"]
+    /\ UNCHANGED <<status, ts, ckpt, seen, runs, hruns, flaked, crashed, writeFailed>>
+
+WriteFails(x) ==
+    /\ FailOn /\ ~writeFailed
+    /\ wr[x] = "submitted"
+    /\ wr' = [wr EXCEPT ![x] = "failed"]
+    /\ writeFailed' = TRUE
+    /\ UNCHANGED <<status, ts, ckpt, seen, runs, hruns, flaked, crashed>>
+
+---------------------------------------------------------------------------
+(* The end of the step                                                     *)
+
+\* An unhandled node error stops the step: the runner leaves its wait loop
+\* (_runner.py L341-344, _should_stop_others L631-654), so tasks that have
+\* not run and handlers not yet scheduled never do. A task that finishes
+\* in its thread after the error was raised is that task's step taken first.
+StepStops ==
+    /\ status = "running"
+    /\ \E n \in Flaky : ts[n] = "raised"
+    /\ status' = "stopping"
+    /\ UNCHANGED <<ts, wr, ckpt, seen, runs, hruns, flaked, crashed, writeFailed>>
+
+\* The node error is already on its way when BackgroundExecutor.__exit__
+\* looks at the write futures, and then it re-raises none of them
+\* (_executor.py L118-127).
+StepErrs ==
+    /\ status = "stopping"
+    /\ ~InFlight
+    /\ status' = "erred"
+    /\ seen' = "node"
+    /\ UNCHANGED <<ts, wr, ckpt, runs, hruns, flaked, crashed, writeFailed>>
+
+\* after_tick submits _put_checkpoint_after_previous (_loop.py L1441-1447).
 PutBegin ==
-    /\ phase = "ran"
-    /\ SaveMayBegin
-    /\ phase' = "saving"
-    /\ attempted' = TRUE
-    /\ UNCHANGED <<effects, w, ckpt, reexec, handlerVars, crashes, fails>>
+    /\ status = "running"
+    /\ \A n \in Nodes : ts[n] \in {"ok", "handled"}
+    /\ status' = "saving"
+    /\ UNCHANGED <<ts, wr, ckpt, seen, runs, hruns, flaked, crashed, writeFailed>>
 
-PutRaises ==
-    /\ Variant = "AppendAllFutures"
-    /\ phase = "ran" /\ w = "failed"
-    /\ phase' = "erred"
-    /\ UNCHANGED <<effects, w, ckpt, attempted, reexec, handlerVars, crashes, fails>>
-
+\* The save task calls fut.result() on the futures it was handed
+\* (_loop.py L1810-1811), then put. 1.3.5 hands it only the futures of
+\* writes to a DeltaChannel (L573-576), none here. DrainRaises = FALSE is
+\* my reading of the June base of PR #8055, which drained with
+\* concurrent.futures.wait; that base was not run. The guard is the drain:
+\* with CollectAll the two checkpoint properties below hold or fail by it,
+\* and what TLC adds is the cost on the other properties.
 PutDone ==
-    /\ phase = "saving"
+    /\ status = "saving"
+    /\ CollectAll => ~InFlight /\ (DrainRaises => ~SomeFailed)
     /\ ckpt' = "after"
-    /\ phase' = "done"
-    /\ UNCHANGED <<effects, w, attempted, reexec, handlerVars, crashes, fails>>
+    /\ status' = "saved"
+    /\ UNCHANGED <<ts, wr, seen, runs, hruns, flaked, crashed, writeFailed>>
 
-\* The process dies. A write still in flight is lost; a save that had begun
-\* but not finished leaves the previous checkpoint as the latest one.
+\* The main thread gets the save's exception from
+\* loop._put_checkpoint_fut.result() (main.py L3146-3147).
+PutRaises ==
+    /\ status = "saving"
+    /\ CollectAll /\ DrainRaises
+    /\ SomeFailed /\ ~InFlight
+    /\ status' = "erred"
+    /\ seen' = "write"
+    /\ UNCHANGED <<ts, wr, ckpt, runs, hruns, flaked, crashed, writeFailed>>
+
+\* The run returns through BackgroundExecutor.__exit__, which waits for
+\* every write and, with no exception on its way, re-raises the first
+\* failed one (_executor.py L114-127): a write error nobody waited for
+\* reaches the caller here, after the checkpoint.
+RunEnds ==
+    /\ status = "saved"
+    /\ ~InFlight
+    /\ status' = "done"
+    /\ seen' = IF SomeFailed THEN "write" ELSE "none"
+    /\ UNCHANGED <<ts, wr, ckpt, runs, hruns, flaked, crashed, writeFailed>>
+
+---------------------------------------------------------------------------
+(* Crash and resume                                                        *)
+
+\* The process dies. A write in flight is lost; one that landed just
+\* before is the WriteDurable step taken first.
 Crash ==
-    /\ CrashOn /\ crashes = 0
-    /\ phase \in {"start", "ran", "saving"}
-    /\ phase' = "down"
-    /\ w' = IF w = "submitted" THEN "none" ELSE w
-    /\ crashes' = crashes + 1
-    /\ UNCHANGED <<effects, ckpt, attempted, reexec, handlerVars, fails>>
+    /\ CrashOn /\ ~crashed
+    /\ status \in {"running", "stopping", "saving", "saved"}
+    /\ status' = "down"
+    /\ wr' = [x \in WriteIds |-> IF wr[x] = "submitted" THEN "none" ELSE wr[x]]
+    /\ crashed' = TRUE
+    /\ UNCHANGED <<ts, ckpt, seen, runs, hruns, flaked, writeFailed>>
 
-\* invoke(None, config) on a new process, or the caller's retry after an
-\* error: load the latest checkpoint and its pending writes; a task whose
-\* writes are saved is not run again (_reapply_writes_to_succeeded_nodes).
+\* invoke(None, config) in a new process, or the caller's retry after an
+\* error: the latest checkpoint and its pending writes are loaded. A task
+\* whose output is saved gets it back and is not run
+\* (_reapply_writes_to_succeeded_nodes, _loop.py L703, L875-887); a saved
+\* marker sends the node to the resume path of its handler.
 Resume ==
-    /\ phase \in {"down", "erred"}
-    /\ phase' = CASE ckpt = "after" -> "done"
-                  [] w = "durable"  -> "ran"
-                  [] OTHER          -> "start"
-    /\ w' = IF w = "durable" THEN w ELSE "none"
-    /\ UNCHANGED <<effects, ckpt, attempted, reexec, handlerVars, crashes, fails>>
-
-NodeNext ==
-    RunNode \/ PutWritesDurable \/ PutWritesFail \/ PutBegin \/ PutRaises
-    \/ PutDone \/ Crash \/ Resume
+    /\ status \in {"down", "erred"}
+    /\ status' = IF ckpt = "after" THEN "done" ELSE "running"
+    /\ wr' = [x \in WriteIds |-> IF wr[x] = "durable" THEN "durable" ELSE "none"]
+    /\ ts' = [n \in Nodes |->
+                IF wr[Out(n)] # "durable" THEN "todo"
+                ELSE IF n \in Handled THEN "resumed" ELSE "ok"]
+    /\ seen' = "none"
+    /\ UNCHANGED <<ckpt, runs, hruns, flaked, crashed, writeFailed>>
 
 ---------------------------------------------------------------------------
-(* Handler axis (graph of issue #9002: a fails into handler h, b fails)    *)
+Finished == status = "done"
 
-\* a raises; commit() appends ERROR and ERROR_SOURCE_NODE and put_writes
-\* submits them; the future joins _error_handler_write_futs (L580-583).
-NodeFails ==
-    /\ hphase = "start"
-    /\ hphase' = "afail"
-    /\ m' = "submitted"
-    /\ UNCHANGED <<nodeVars, hEff, hw, hTwice, hNoMarker, bFails, crashes, fails>>
+Next ==
+    \/ \E n \in Nodes :
+          RunNode(n) \/ NodeRaises(n) \/ NodeFails(n)
+          \/ HandlerRuns(n) \/ HandlerSkipped(n) \/ HandlerRaises(n)
+    \/ \E x \in WriteIds : WriteDurable(x) \/ WriteFails(x)
+    \/ StepStops \/ StepErrs \/ PutBegin \/ PutDone \/ PutRaises \/ RunEnds
+    \/ Crash \/ Resume
+    \/ Finished /\ UNCHANGED vars
 
-MarkerDurable ==
-    /\ m = "submitted"
-    /\ m' = "durable"
-    /\ UNCHANGED <<nodeVars, hphase, hEff, hw, hTwice, hNoMarker, bFails, crashes, fails>>
-
-MarkerFail ==
-    /\ FailOn /\ fails = 0
-    /\ m = "submitted"
-    /\ m' = "failed"
-    /\ fails' = fails + 1
-    /\ UNCHANGED <<nodeVars, hphase, hEff, hw, hTwice, hNoMarker, bFails, crashes>>
-
-\* schedule_error_handler (L1845-1854): "ensure error + ERROR_SOURCE_NODE
-\* writes are durable before handler runs" with concurrent.futures.wait,
-\* which waits but does not re-raise. HandlerRaise: the failure is raised.
-HandlerMayRun ==
-    IF Variant = "HandlerRaise" THEN m = "durable" ELSE m \in {"durable", "failed"}
-
-HandlerRaises ==
-    /\ Variant = "HandlerRaise"
-    /\ hphase = "afail" /\ m = "failed"
-    /\ hphase' = "erred"
-    /\ UNCHANGED <<nodeVars, m, hEff, hw, hTwice, hNoMarker, bFails, crashes, fails>>
-
-HandlerRuns ==
-    /\ hphase = "afail"
-    /\ HandlerMayRun
-    /\ hEff' = hEff + 1
-    /\ hTwice' = (hTwice \/ hw = "durable")
-    /\ hNoMarker' = (hNoMarker \/ m = "failed")
-    /\ hw' = IF hw = "durable" THEN hw ELSE "submitted"
-    /\ hphase' = "handled"
-    /\ UNCHANGED <<nodeVars, m, bFails, crashes, fails>>
-
-HandlerWriteDurable ==
-    /\ hw = "submitted"
-    /\ hw' = "durable"
-    /\ UNCHANGED <<nodeVars, hphase, m, hEff, hTwice, hNoMarker, bFails, crashes, fails>>
-
-\* b raises once; the step ends with an error after the background
-\* executor has finished every write.
-SiblingFails ==
-    /\ hphase = "handled" /\ bFails = 0
-    /\ m # "submitted" /\ hw # "submitted"
-    /\ hphase' = "erred"
-    /\ bFails' = 1
-    /\ UNCHANGED <<nodeVars, m, hEff, hw, hTwice, hNoMarker, crashes, fails>>
-
-StepSaved ==
-    /\ hphase = "handled" /\ bFails = 1
-    /\ hw # "submitted"
-    /\ hphase' = "done"
-    /\ UNCHANGED <<nodeVars, m, hEff, hw, hTwice, hNoMarker, bFails, crashes, fails>>
-
-\* Resume after the error. With the marker saved, a is not run again and
-\* _resume_error_handlers_if_applicable (L890-955) prepares a fresh handler
-\* task. Main never gives it its saved writes, so it runs again; Fix9034
-\* reapplies them. Without the marker, a itself runs again.
-HResume ==
-    /\ hphase = "erred"
-    /\ hphase' = CASE m = "durable" /\ Variant = "Fix9034" /\ hw = "durable" -> "done"
-                   [] m = "durable" -> "afail"
-                   [] OTHER -> "start"
-    /\ m' = IF m = "durable" THEN m ELSE "none"
-    /\ UNCHANGED <<nodeVars, hEff, hw, hTwice, hNoMarker, bFails, crashes, fails>>
-
-HandlerNext ==
-    NodeFails \/ MarkerDurable \/ MarkerFail \/ HandlerRaises \/ HandlerRuns
-    \/ HandlerWriteDurable \/ SiblingFails \/ StepSaved \/ HResume
-
----------------------------------------------------------------------------
-Next == NodeNext \/ HandlerNext
-
-Spec == Init /\ [][Next]_vars
-
-\* Keeps the model finite even if a fault switch is misread.
-Bounded == effects <= 2 /\ hEff <= 2 /\ crashes <= 1 /\ fails <= 1
+\* Fairness on the whole step relation: the process, the executor and a
+\* caller that retries all keep going. Crash and WriteFails are in Next but
+\* are never the only step enabled, so they stay optional.
+Spec == Init /\ [][Next]_vars /\ WF_vars(Next)
 
 ---------------------------------------------------------------------------
 (* Properties                                                              *)
 
-\* Once the save of the checkpoint after the node has begun, the node's
-\* write is durable, so no restart runs the node again.
-NoReexecAfterCheckpointAttempt == ~reexec
+\* The checkpoint after the step is not put while a write of the step is
+\* still in flight (put is one step here, call and landing together). This
+\* is an ordering inside the process: a crash in that window leaves the
+\* same durable state as a crash before PutBegin, so no invariant over
+\* durable state can tell the two apart in a one-step model. Issue #8039.
+PutWaitsForWrites ==
+    [][ckpt' # ckpt => ~InFlight]_vars
 
-\* A checkpoint after the node is never saved while the node's write failed.
-\* (In 1.3.5 the failure is raised when the run ends, after that save.)
-NoCheckpointAfterFailedWrite == ~(ckpt = "after" /\ w = "failed")
+\* The saver never holds the checkpoint after the step next to a write of
+\* that step that failed.
+NoCheckpointPastFailedWrite == ckpt = "after" => ~SomeFailed
 
-\* The naive property: the side effect runs once. A crash after the side
-\* effect and before its write is durable breaks it in every variant; that
-\* is at-least-once execution, not a bug of any variant.
-ExactlyOnceSideEffect == effects <= 1
+\* When an invoke returns, a write that failed during it was raised.
+WriteFailureReported ==
+    status \in {"done", "erred"} /\ SomeFailed => seen = "write"
 
-\* A handler whose write is already saved is not run again.
-HandlerAtMostOnce == ~hTwice
+\* The naive property, for node side effects. A crash between the side
+\* effect and its write breaks it for every setting of the switches:
+\* execution is at-least-once.
+ExactlyOnce == \A n \in Nodes : runs[n] <= 1
 
-\* The handler runs only once the marker it waits for is durable.
-NoHandlerAfterFailedMarker == ~hNoMarker
+\* A handler whose output is saved does not run again. Issue #9002.
+HandlerNotRerun ==
+    [][\A n \in Handled : hruns'[n] # hruns[n] => wr[HOut(n)] # "durable"]_vars
+
+\* The handler runs only once the marker of its node is durable, which is
+\* what the comment at _loop.py L1851 promises. HandlerRuns encodes what
+\* each wait lets through, so this one is read off its guard.
+HandlerWaitsForMarker ==
+    [][\A n \in Handled : hruns'[n] # hruns[n] => wr[Out(n)] = "durable"]_vars
+
+\* The step is saved in the end, with the caller retrying after an error
+\* that left it unsaved: no setting of the switches leaves the run stuck
+\* behind a wait. A run that saved the step and then raised a deferred
+\* write error counts as ended.
+Terminates == <>Finished
 =============================================================================

@@ -1,0 +1,4 @@
+1.3.5: one node: raised WriteFailed, saved step 1, side effect ran 1 time(s) after a retry
+1.3.5: a ok + b raises: caller got ['RuntimeError'], a ran 2 time(s) after a retry
+1.3.5 + all futures: one node: raised WriteFailed, saved step 0, side effect ran 2 time(s) after a retry
+1.3.5 + all futures: a ok + b raises: caller got ['RuntimeError'], a ran 2 time(s) after a retry

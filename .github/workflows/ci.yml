@@ -71,16 +71,18 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      # Each cfg must give the same verdict as the recorded run in results/.
+      # Each cfg must give the same verdict as the recorded run in results/:
+      # the same violated invariants and properties by name, or no error.
       - name: model check every cfg
         run: |
           status=0
           for cfg in spec/*.cfg; do
             name=$(basename "$cfg" .cfg)
             bash tools/run_tlc.sh "$cfg" "/tmp/$name.out" || { echo "$name: broken run"; status=1; continue; }
-            want=$(grep -c "is violated" "results/tlc_$name.out" || true)
-            got=$(grep -c "is violated" "/tmp/$name.out" || true)
-            echo "$name: recorded $want, now $got"
+            verdict='is violated|were violated|No error has been found'
+            want=$(grep -E "$verdict" "results/tlc_$name.out" | sort || true)
+            got=$(grep -E "$verdict" "/tmp/$name.out" | sort || true)
+            echo "$name: recorded [$want], now [$got]"
             [ "$want" = "$got" ] || status=1
           done
           exit $status

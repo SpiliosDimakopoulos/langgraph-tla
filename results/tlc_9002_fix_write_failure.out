@@ -1,0 +1,171 @@
+Picked up _JAVA_OPTIONS: -Xmx512M
+TLC2 Version 2026.12.16.022133 (rev: 7c00e6c)
+Running breadth-first search Model-Checking with fp 23 and seed 2044049603739798866 with 1 worker on 16 cores with 455MB heap and 64MB offheap memory [pid: 9372] (Windows 11 10.0 amd64, Oracle Corporation 22 64bit, MSBDiskFPSet, DiskStateQueue).
+Parsing file .\spec\LangGraphCheckpoint.tla
+Parsing file ~\<local> (jar:file:/./tools/tla2tools.jar!/tla2sany/StandardModules/Naturals.tla)
+Semantic processing of module Naturals
+Semantic processing of module LangGraphCheckpoint
+Linting of module LangGraphCheckpoint
+Starting... (2026-12-20 17:49:22)
+Computing initial states...
+Finished computing initial states: 1 distinct state generated at 2026-12-20 17:49:23.
+Error: Action property HandlerNotRerun is violated.
+Error: The behavior up to this point is:
+State 1: <Initial predicate>
+/\ seen = "none"
+/\ runs = [a |-> 0, b |-> 0]
+/\ flaked = {}
+/\ writeFailed = FALSE
+/\ crashed = FALSE
+/\ ts = [a |-> "todo", b |-> "todo"]
+/\ ckpt = "input"
+/\ status = "running"
+/\ hruns = [a |-> 0]
+/\ wr = ( <<"a", "task">> :> "none" @@
+  <<"a", "handler">> :> "none" @@
+  <<"b", "task">> :> "none" )
+
+State 2: <NodeFails("a") line 120, col 5 to line 124, col 82 of module LangGraphCheckpoint>
+/\ seen = "none"
+/\ runs = [a |-> 0, b |-> 0]
+/\ flaked = {}
+/\ writeFailed = FALSE
+/\ crashed = FALSE
+/\ ts = [a |-> "raised", b |-> "todo"]
+/\ ckpt = "input"
+/\ status = "running"
+/\ hruns = [a |-> 0]
+/\ wr = ( <<"a", "task">> :> "submitted" @@
+  <<"a", "handler">> :> "none" @@
+  <<"b", "task">> :> "none" )
+
+State 3: <HandlerRuns("a") line 141, col 5 to line 153, col 75 of module LangGraphCheckpoint>
+/\ seen = "none"
+/\ runs = [a |-> 0, b |-> 0]
+/\ flaked = {}
+/\ writeFailed = FALSE
+/\ crashed = FALSE
+/\ ts = [a |-> "handled", b |-> "todo"]
+/\ ckpt = "input"
+/\ status = "running"
+/\ hruns = [a |-> 1]
+/\ wr = ( <<"a", "task">> :> "submitted" @@
+  <<"a", "handler">> :> "submitted" @@
+  <<"b", "task">> :> "none" )
+
+State 4: <NodeRaises("b") line 111, col 5 to line 115, col 78 of module LangGraphCheckpoint>
+/\ seen = "none"
+/\ runs = [a |-> 0, b |-> 0]
+/\ flaked = {"b"}
+/\ writeFailed = FALSE
+/\ crashed = FALSE
+/\ ts = [a |-> "handled", b |-> "raised"]
+/\ ckpt = "input"
+/\ status = "running"
+/\ hruns = [a |-> 1]
+/\ wr = ( <<"a", "task">> :> "submitted" @@
+  <<"a", "handler">> :> "submitted" @@
+  <<"b", "task">> :> "none" )
+
+State 5: <WriteFails(<<"a", "task">>) line 183, col 5 to line 187, col 73 of module LangGraphCheckpoint>
+/\ seen = "none"
+/\ runs = [a |-> 0, b |-> 0]
+/\ flaked = {"b"}
+/\ writeFailed = TRUE
+/\ crashed = FALSE
+/\ ts = [a |-> "handled", b |-> "raised"]
+/\ ckpt = "input"
+/\ status = "running"
+/\ hruns = [a |-> 1]
+/\ wr = ( <<"a", "task">> :> "failed" @@
+  <<"a", "handler">> :> "submitted" @@
+  <<"b", "task">> :> "none" )
+
+State 6: <WriteDurable(<<"a", "handler">>) line 178, col 5 to line 180, col 86 of module LangGraphCheckpoint>
+/\ seen = "none"
+/\ runs = [a |-> 0, b |-> 0]
+/\ flaked = {"b"}
+/\ writeFailed = TRUE
+/\ crashed = FALSE
+/\ ts = [a |-> "handled", b |-> "raised"]
+/\ ckpt = "input"
+/\ status = "running"
+/\ hruns = [a |-> 1]
+/\ wr = ( <<"a", "task">> :> "failed" @@
+  <<"a", "handler">> :> "durable" @@
+  <<"b", "task">> :> "none" )
+
+State 7: <StepStops line 197, col 5 to line 200, col 82 of module LangGraphCheckpoint>
+/\ seen = "none"
+/\ runs = [a |-> 0, b |-> 0]
+/\ flaked = {"b"}
+/\ writeFailed = TRUE
+/\ crashed = FALSE
+/\ ts = [a |-> "handled", b |-> "raised"]
+/\ ckpt = "input"
+/\ status = "stopping"
+/\ hruns = [a |-> 1]
+/\ wr = ( <<"a", "task">> :> "failed" @@
+  <<"a", "handler">> :> "durable" @@
+  <<"b", "task">> :> "none" )
+
+State 8: <StepErrs line 206, col 5 to line 210, col 76 of module LangGraphCheckpoint>
+/\ seen = "node"
+/\ runs = [a |-> 0, b |-> 0]
+/\ flaked = {"b"}
+/\ writeFailed = TRUE
+/\ crashed = FALSE
+/\ ts = [a |-> "handled", b |-> "raised"]
+/\ ckpt = "input"
+/\ status = "erred"
+/\ hruns = [a |-> 1]
+/\ wr = ( <<"a", "task">> :> "failed" @@
+  <<"a", "handler">> :> "durable" @@
+  <<"b", "task">> :> "none" )
+
+State 9: <Resume line 273, col 5 to line 280, col 68 of module LangGraphCheckpoint>
+/\ seen = "none"
+/\ runs = [a |-> 0, b |-> 0]
+/\ flaked = {"b"}
+/\ writeFailed = TRUE
+/\ crashed = FALSE
+/\ ts = [a |-> "todo", b |-> "todo"]
+/\ ckpt = "input"
+/\ status = "running"
+/\ hruns = [a |-> 1]
+/\ wr = ( <<"a", "task">> :> "none" @@
+  <<"a", "handler">> :> "durable" @@
+  <<"b", "task">> :> "none" )
+
+State 10: <NodeFails("a") line 120, col 5 to line 124, col 82 of module LangGraphCheckpoint>
+/\ seen = "none"
+/\ runs = [a |-> 0, b |-> 0]
+/\ flaked = {"b"}
+/\ writeFailed = TRUE
+/\ crashed = FALSE
+/\ ts = [a |-> "raised", b |-> "todo"]
+/\ ckpt = "input"
+/\ status = "running"
+/\ hruns = [a |-> 1]
+/\ wr = ( <<"a", "task">> :> "submitted" @@
+  <<"a", "handler">> :> "durable" @@
+  <<"b", "task">> :> "none" )
+
+State 11: <HandlerRuns("a") line 141, col 5 to line 153, col 75 of module LangGraphCheckpoint>
+/\ seen = "none"
+/\ runs = [a |-> 0, b |-> 0]
+/\ flaked = {"b"}
+/\ writeFailed = TRUE
+/\ crashed = FALSE
+/\ ts = [a |-> "handled", b |-> "todo"]
+/\ ckpt = "input"
+/\ status = "running"
+/\ hruns = [a |-> 2]
+/\ wr = ( <<"a", "task">> :> "submitted" @@
+  <<"a", "handler">> :> "durable" @@
+  <<"b", "task">> :> "none" )
+
+207 states generated, 119 distinct states found, 27 states left on queue.
+The depth of the complete state graph search is 11.
+Finished in 01s at (2026-12-20 17:49:23)
+tlc exit code: 13

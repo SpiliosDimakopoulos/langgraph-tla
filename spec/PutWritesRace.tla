@@ -4,58 +4,84 @@
 (* (issue #8115). put_writes rebuilds checkpoint_pending_writes without    *)
 (* the task's old writes (_loop.py L522-524) and then extends it (L543),   *)
 (* with no lock. Each thread: read the list, assign the filtered copy,     *)
-(* extend with its own write.                                              *)
+(* extend with its own write. UseLock puts one mutex around the three      *)
+(* steps, the fix of PRs #8114, #9668 and #10219.                          *)
 (***************************************************************************)
-EXTENDS FiniteSets
+CONSTANTS UseLock
 
-CONSTANTS Variant   \* "Main" | "Lock"
+ASSUME UseLock \in BOOLEAN
 
 Threads == {"a", "b"}
 
-VARIABLES pending, pc, local
+VARIABLES
+    pending,    \* checkpoint_pending_writes, as the set of threads with a write in it
+    pc,
+    local,      \* per thread, the filtered copy it built
+    lock        \* the holder, or "free"
 
-vars == <<pending, pc, local>>
+vars == <<pending, pc, local, lock>>
+
+TypeOK ==
+    /\ pending \subseteq Threads
+    /\ pc \in [Threads -> {"acquire", "read", "assign", "extend", "release", "done"}]
+    /\ local \in [Threads -> SUBSET Threads]
+    /\ lock \in Threads \cup {"free"}
 
 Init ==
     /\ pending = {}
-    /\ pc = [t \in Threads |-> "idle"]
+    /\ pc = [t \in Threads |-> IF UseLock THEN "acquire" ELSE "read"]
     /\ local = [t \in Threads |-> {}]
+    /\ lock = "free"
 
-\* list comprehension over the current list (L522-524)
+Acquire(t) ==
+    /\ pc[t] = "acquire"
+    /\ lock = "free"
+    /\ lock' = t
+    /\ pc' = [pc EXCEPT ![t] = "read"]
+    /\ UNCHANGED <<pending, local>>
+
+\* the list comprehension over the current list (L522-524)
 Read(t) ==
-    /\ Variant = "Main"
-    /\ pc[t] = "idle"
+    /\ pc[t] = "read"
     /\ local' = [local EXCEPT ![t] = pending \ {t}]
     /\ pc' = [pc EXCEPT ![t] = "assign"]
-    /\ UNCHANGED pending
+    /\ UNCHANGED <<pending, lock>>
 
 \* self.checkpoint_pending_writes = <the filtered copy>
 Assign(t) ==
     /\ pc[t] = "assign"
     /\ pending' = local[t]
     /\ pc' = [pc EXCEPT ![t] = "extend"]
-    /\ UNCHANGED local
+    /\ UNCHANGED <<local, lock>>
 
 \* self.checkpoint_pending_writes.extend(...) (L543)
 Extend(t) ==
     /\ pc[t] = "extend"
     /\ pending' = pending \cup {t}
+    /\ pc' = [pc EXCEPT ![t] = IF UseLock THEN "release" ELSE "done"]
+    /\ UNCHANGED <<local, lock>>
+
+Release(t) ==
+    /\ pc[t] = "release"
+    /\ lock' = "free"
     /\ pc' = [pc EXCEPT ![t] = "done"]
-    /\ UNCHANGED local
+    /\ UNCHANGED <<pending, local>>
 
-\* With a lock around put_writes the three steps are one.
-Locked(t) ==
-    /\ Variant = "Lock"
-    /\ pc[t] = "idle"
-    /\ pending' = (pending \ {t}) \cup {t}
-    /\ pc' = [pc EXCEPT ![t] = "done"]
-    /\ UNCHANGED local
+Finished == \A t \in Threads : pc[t] = "done"
 
-Next == \E t \in Threads : Read(t) \/ Assign(t) \/ Extend(t) \/ Locked(t)
+Next ==
+    \/ \E t \in Threads :
+          Acquire(t) \/ Read(t) \/ Assign(t) \/ Extend(t) \/ Release(t)
+    \/ Finished /\ UNCHANGED vars
 
-Spec == Init /\ [][Next]_vars
+Spec == Init /\ [][Next]_vars /\ WF_vars(Next)
+
+MutualExclusion ==
+    UseLock => \A t \in Threads :
+        pc[t] \in {"read", "assign", "extend", "release"} => lock = t
 
 \* When both calls have returned, both writes are pending.
-NoLostPendingWrite ==
-    (\A t \in Threads : pc[t] = "done") => pending = Threads
+NoLostPendingWrite == Finished => pending = Threads
+
+Terminates == <>Finished
 =============================================================================
