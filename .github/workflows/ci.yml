@@ -28,6 +28,23 @@ jobs:
           python tools/make_table.py
           python tools/run_recovery.py
           git diff --exit-code results/
+      # The package installs on its own and runs from outside the repo, as a saver maintainer would.
+      - name: pip install . and validate_recovery on InMemorySaver
+        shell: bash
+        run: |
+          python -m venv "$RUNNER_TEMP/pkg"
+          if [ -x "$RUNNER_TEMP/pkg/bin/python" ]; then py="$RUNNER_TEMP/pkg/bin/python"; else py="$RUNNER_TEMP/pkg/Scripts/python"; fi
+          "$py" -m pip install -q .
+          cd "$RUNNER_TEMP"
+          "$py" - <<'PY'
+          import asyncio
+          import recovery
+          from recovery import validate_recovery
+          from recovery.savers import memory_checkpointer
+          assert "site-packages" in recovery.__file__, recovery.__file__
+          report = asyncio.run(validate_recovery(memory_checkpointer))
+          report.print_report()
+          PY
 
   postgres:
     runs-on: ubuntu-latest

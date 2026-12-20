@@ -11,6 +11,14 @@ over generated graphs (`fuzz/`).
 
 ## Run
 
+The saver checks alone (item 5), from any directory:
+
+```
+pip install git+https://github.com/SpiliosDimakopoulos/langgraph-tla
+```
+
+Everything, from a clone:
+
 ```
 python -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt     # Windows: .venv/Scripts/python
@@ -74,6 +82,7 @@ The three bugs and their repros are other people's (see Credits). New here:
    gives a pydantic model in state back as a dict, so the node after a pause fails
    ([langgraph-redis#287](https://github.com/redis-developer/langgraph-redis/issues/287)).
    ```python
+   # pip install git+https://github.com/SpiliosDimakopoulos/langgraph-tla
    from recovery import validate_recovery
    report = await validate_recovery(my_checkpointer)   # the @checkpointer_test object
    report.print_report()

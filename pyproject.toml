@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "langgraph-recovery-checks"
+version = "0.1.0"
+description = "Crash-consistency checks for LangGraph checkpointers, on top of langgraph-checkpoint-conformance"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+# The package imports only these. recovery/savers.py registers the built-in savers
+# (hence sqlite); the external savers it names are imported only when their
+# environment variable is set, and stay optional.
+dependencies = [
+    "langgraph-checkpoint>=4.4,<5",
+    "langgraph-checkpoint-conformance>=0.0.3,<0.1",
+    "langgraph-checkpoint-sqlite>=3.2,<4",
+]
+
+[project.urls]
+Homepage = "https://github.com/SpiliosDimakopoulos/langgraph-tla"
+
+[tool.setuptools]
+packages = ["recovery"]
