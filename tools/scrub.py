@@ -42,7 +42,7 @@ def scrub(text, root=ROOT):
     home = os.path.expanduser("~")
     if home and home != "~" and len(home) > 3:
         for form in (home, home.replace("\\", "/")):
-            text = text.replace(form, "~")
+            text = re.sub(re.escape(form) + r"(?![\w.-])", "~", text)
     for pat in HOME_PATTERNS:
         text = pat.sub("~", text)
     text = LOCAL.sub("<local>", text)

@@ -122,6 +122,8 @@ def run_race(fix=contextlib.nullcontext):
             except RuntimeError as e:
                 if str(e) != "c fails once":
                     raise
+            else:
+                raise AssertionError("c did not fail")
         finally:
             undo()
     saved = {c for _, c, _ in graph.checkpointer.get_tuple(cfg).pending_writes}

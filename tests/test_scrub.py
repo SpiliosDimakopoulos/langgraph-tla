@@ -39,3 +39,8 @@ def test_scrub_home_with_a_space(monkeypatch):
     monkeypatch.setattr(os.path, "expanduser", lambda _: home)
     for path in (home, home.replace("\\", "/")):
         assert scrub(path + "/t", root="R:" + "\\" + "nowhere") == "~/t"
+
+
+def test_scrub_home_that_starts_another_name(monkeypatch):
+    monkeypatch.setattr(os.path, "expanduser", lambda _: "Q:/Users/xy")
+    assert scrub("Q:/Users/xyz/t", root="R:/nowhere") == "~/t"

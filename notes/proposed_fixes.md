@@ -2,7 +2,7 @@
 
 2026-12-23. Each diff (without its tests) applied to its own copy of langgraph 1.3.5, whose
 `_loop.py`, `_runner.py` and `_executor.py` equal main at 88bcebd3. A repro test asserts the bug, so
-it failing means the bug is gone. None of these changes is merged.
+it failing on that assertion (checked for each) means the bug is gone. None of these changes is merged.
 
 | issue | change | result |
 |---|---|---|

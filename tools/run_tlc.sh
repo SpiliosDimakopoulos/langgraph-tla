@@ -36,7 +36,7 @@ while kill -0 "$PID" 2>/dev/null; do
   fi
 done
 wait "$PID"; rc=$?
-{ cat "$raw"; [ -n "$stopped" ] && echo "$stopped"; echo "tlc exit code: $rc"; } | "$PY" tools/scrub.py > "$out" \
+{ cat "$raw" || exit 1; [ -n "$stopped" ] && echo "$stopped"; echo "tlc exit code: $rc"; } | "$PY" tools/scrub.py > "$out" \
   || { echo "could not record $out" >&2; rm -f "$raw"; exit 1; }
 rm -f "$raw"
 [ -n "$stopped" ] && exit 1

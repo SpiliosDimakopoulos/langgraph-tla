@@ -64,3 +64,5 @@ for same_step in (True, False):
                 asyncio.run(graph.ainvoke({"log": []}, cfg, durability="sync"))
         except ValueError as e:
             print("same step " if same_step else "later step", entry, walk(e))
+        else:
+            raise AssertionError("the run did not fail")
