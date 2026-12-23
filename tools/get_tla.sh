@@ -7,7 +7,7 @@ if ! test -s tla2tools.jar; then
   curl -fsSL -o tla2tools.jar.tmp "$URL" && mv tla2tools.jar.tmp tla2tools.jar || { rm -f tla2tools.jar.tmp; exit 1; }
 fi
 got=$(sha256sum tla2tools.jar | cut -d' ' -f1)
-want=$(cat tla2tools.sha256)
+want=$(cat tla2tools.sha256) && test -n "$want" || { echo "tla2tools.sha256 is missing or empty" >&2; exit 1; }
 if [ "$got" != "$want" ]; then
   echo "tla2tools.jar sha256 $got does not match pinned $want" >&2
   exit 1

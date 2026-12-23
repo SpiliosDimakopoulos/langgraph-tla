@@ -119,8 +119,9 @@ def run_race(fix=contextlib.nullcontext):
             graph = race_graph(calls, sched)
             try:
                 graph.invoke({}, cfg, durability="exit")
-            except RuntimeError:
-                pass
+            except RuntimeError as e:
+                if str(e) != "c fails once":
+                    raise
         finally:
             undo()
     saved = {c for _, c, _ in graph.checkpointer.get_tuple(cfg).pending_writes}
