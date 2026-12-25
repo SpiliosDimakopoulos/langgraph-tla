@@ -104,6 +104,11 @@ jobs:
             [ "$want" = "$got" ] || status=1
           done
           exit $status
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tlc
+          path: /tmp/*.out
 
   # Crash-consistency checks on savers that need a server, one service container each.
   # Failures are findings, written to results/recovery/; a step fails only if a check broke.
