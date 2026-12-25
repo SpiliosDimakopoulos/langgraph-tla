@@ -1,7 +1,22 @@
 # langgraph-tla
 
-A TLA+ model of how LangGraph saves one superstep (node writes, the checkpoint, resume), and
-pytest files that replay the model's counterexamples on the real library. Pinned to
+LangGraph saves an agent's progress so that it can continue after a crash. This repository looks
+for the cases where that goes wrong. It has a TLA+ model of one step (node writes, the checkpoint,
+resume), and pytest files that replay the model's counterexamples on the real library.
+
+It led to three reports of behaviour nobody had reported before:
+
+- the error handler runs even though saving the error failed ([#10246][10246])
+- a thread that still has work to do says it is finished ([#10248][10248])
+- a failed save never reaches the caller ([#10249][10249])
+
+Other users have reproduced them. The maintainers have not answered yet.
+
+Related work: [Resume Means Resume](https://arxiv.org/abs/2608.03836) defines what resuming should
+mean and measures five agent frameworks against it. This repository is narrower: LangGraph only,
+and mostly what happens when a save fails.
+
+Pinned to
 `langgraph==1.3.5` and `langgraph-checkpoint==4.4.1` (`requirements.txt`).
 
 It covers three persistence bugs, [#8039][8039], [#8115][8115] and [#9002][9002]: which order of
