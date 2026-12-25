@@ -21,7 +21,7 @@ bash tools/get_tla.sh >/dev/null || exit 1
 mkdir -p states
 raw=$(mktemp)
 # TLC wants to be run from the spec's folder with a bare module name.
-(cd spec && exec java -XX:+UseParallelGC -cp ../tools/tla2tools.jar tlc2.TLC -workers 1 -noGenerateSpecTE \
+(cd spec && exec java -XX:+UseParallelGC -cp ../tools/tla2tools.jar tlc2.TLC -workers 1 \
   -metadir "../states/$(basename "$cfg" .cfg)" -config "$(basename "$cfg")" "$(basename "$spec" .tla)") > "$raw" 2>&1 &
 PID=$!
 start=$(date +%s); stopped=""
