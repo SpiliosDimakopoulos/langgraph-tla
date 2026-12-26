@@ -1,14 +1,12 @@
-Picked up _JAVA_OPTIONS: -Xmx512M
-TLC2 Version 2026.12.16.022133 (rev: 7c00e6c)
-Running breadth-first search Model-Checking with fp 97 and seed 3634489161018070227 with 1 worker on 16 cores with 455MB heap and 64MB offheap memory [pid: 18344] (Windows 11 10.0 amd64, Oracle Corporation 22 64bit, MSBDiskFPSet, DiskStateQueue).
-Parsing file .\spec\LangGraphCheckpoint.tla
-Parsing file ~\<local> (jar:file:/./tools/tla2tools.jar!/tla2sany/StandardModules/Naturals.tla)
+TLC2 Version 2.19 of 08 August 2024 (rev: 5a47802)
+Running breadth-first search Model-Checking with fp 75 and seed 1310822488888517136 with 1 worker on 4 cores with 3552MB heap and 64MB offheap memory [pid: 2674] (Linux 7.0.0-1024-azure amd64, Eclipse Adoptium 21.0.13.1 x86_64, MSBDiskFPSet, DiskStateQueue).
+Parsing file ./spec/LangGraphCheckpoint.tla
+Parsing file /tmp/Naturals.tla
 Semantic processing of module Naturals
 Semantic processing of module LangGraphCheckpoint
-Linting of module LangGraphCheckpoint
-Starting... (2026-12-20 17:48:56)
+Starting... (2026-12-25 03:59:28)
 Computing initial states...
-Finished computing initial states: 1 distinct state generated at 2026-12-20 17:48:57.
+Finished computing initial states: 1 distinct state generated at 2026-12-25 03:59:28.
 Error: Invariant NoCheckpointPastFailedWrite is violated.
 Error: The behavior up to this point is:
 State 1: <Initial predicate>
@@ -20,10 +18,10 @@ State 1: <Initial predicate>
 /\ ts = [a |-> "todo", b |-> "todo"]
 /\ ckpt = "input"
 /\ status = "running"
-/\ hruns = <<>>
+/\ hruns = << >>
 /\ wr = (<<"a", "task">> :> "none" @@ <<"b", "task">> :> "none")
 
-State 2: <RunNode("a") line 103, col 5 to line 108, col 76 of module LangGraphCheckpoint>
+State 2: <RunNode line 103, col 5 to line 108, col 76 of module LangGraphCheckpoint>
 /\ seen = "none"
 /\ runs = [a |-> 1, b |-> 0]
 /\ flaked = {}
@@ -32,10 +30,10 @@ State 2: <RunNode("a") line 103, col 5 to line 108, col 76 of module LangGraphCh
 /\ ts = [a |-> "ok", b |-> "todo"]
 /\ ckpt = "input"
 /\ status = "running"
-/\ hruns = <<>>
+/\ hruns = << >>
 /\ wr = (<<"a", "task">> :> "submitted" @@ <<"b", "task">> :> "none")
 
-State 3: <RunNode("b") line 103, col 5 to line 108, col 76 of module LangGraphCheckpoint>
+State 3: <RunNode line 103, col 5 to line 108, col 76 of module LangGraphCheckpoint>
 /\ seen = "none"
 /\ runs = [a |-> 1, b |-> 1]
 /\ flaked = {}
@@ -44,10 +42,10 @@ State 3: <RunNode("b") line 103, col 5 to line 108, col 76 of module LangGraphCh
 /\ ts = [a |-> "ok", b |-> "ok"]
 /\ ckpt = "input"
 /\ status = "running"
-/\ hruns = <<>>
+/\ hruns = << >>
 /\ wr = (<<"a", "task">> :> "submitted" @@ <<"b", "task">> :> "submitted")
 
-State 4: <WriteFails(<<"a", "task">>) line 183, col 5 to line 187, col 73 of module LangGraphCheckpoint>
+State 4: <WriteFails line 183, col 5 to line 187, col 73 of module LangGraphCheckpoint>
 /\ seen = "none"
 /\ runs = [a |-> 1, b |-> 1]
 /\ flaked = {}
@@ -56,7 +54,7 @@ State 4: <WriteFails(<<"a", "task">>) line 183, col 5 to line 187, col 73 of mod
 /\ ts = [a |-> "ok", b |-> "ok"]
 /\ ckpt = "input"
 /\ status = "running"
-/\ hruns = <<>>
+/\ hruns = << >>
 /\ wr = (<<"a", "task">> :> "failed" @@ <<"b", "task">> :> "submitted")
 
 State 5: <PutBegin line 214, col 5 to line 217, col 82 of module LangGraphCheckpoint>
@@ -68,7 +66,7 @@ State 5: <PutBegin line 214, col 5 to line 217, col 82 of module LangGraphCheckp
 /\ ts = [a |-> "ok", b |-> "ok"]
 /\ ckpt = "input"
 /\ status = "saving"
-/\ hruns = <<>>
+/\ hruns = << >>
 /\ wr = (<<"a", "task">> :> "failed" @@ <<"b", "task">> :> "submitted")
 
 State 6: <PutDone line 227, col 5 to line 231, col 76 of module LangGraphCheckpoint>
@@ -80,10 +78,11 @@ State 6: <PutDone line 227, col 5 to line 231, col 76 of module LangGraphCheckpo
 /\ ts = [a |-> "ok", b |-> "ok"]
 /\ ckpt = "after"
 /\ status = "saved"
-/\ hruns = <<>>
+/\ hruns = << >>
 /\ wr = (<<"a", "task">> :> "failed" @@ <<"b", "task">> :> "submitted")
 
 41 states generated, 26 distinct states found, 7 states left on queue.
 The depth of the complete state graph search is 6.
-Finished in 01s at (2026-12-20 17:48:57)
+The average outdegree of the complete state graph is 1 (minimum is 0, the maximum 5 and the 95th percentile is 5).
+Finished in 00s at (2026-12-25 03:59:28)
 tlc exit code: 12

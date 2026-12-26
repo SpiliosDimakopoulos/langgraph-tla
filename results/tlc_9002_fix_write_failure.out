@@ -1,14 +1,12 @@
-Picked up _JAVA_OPTIONS: -Xmx512M
-TLC2 Version 2026.12.16.022133 (rev: 7c00e6c)
-Running breadth-first search Model-Checking with fp 23 and seed 2044049603739798866 with 1 worker on 16 cores with 455MB heap and 64MB offheap memory [pid: 9372] (Windows 11 10.0 amd64, Oracle Corporation 22 64bit, MSBDiskFPSet, DiskStateQueue).
-Parsing file .\spec\LangGraphCheckpoint.tla
-Parsing file ~\<local> (jar:file:/./tools/tla2tools.jar!/tla2sany/StandardModules/Naturals.tla)
+TLC2 Version 2.19 of 08 August 2024 (rev: 5a47802)
+Running breadth-first search Model-Checking with fp 128 and seed -2830115119240083016 with 1 worker on 4 cores with 3552MB heap and 64MB offheap memory [pid: 3097] (Linux 7.0.0-1024-azure amd64, Eclipse Adoptium 21.0.13.1 x86_64, MSBDiskFPSet, DiskStateQueue).
+Parsing file ./spec/LangGraphCheckpoint.tla
+Parsing file /tmp/Naturals.tla
 Semantic processing of module Naturals
 Semantic processing of module LangGraphCheckpoint
-Linting of module LangGraphCheckpoint
-Starting... (2026-12-20 17:49:22)
+Starting... (2026-12-25 03:59:34)
 Computing initial states...
-Finished computing initial states: 1 distinct state generated at 2026-12-20 17:49:23.
+Finished computing initial states: 1 distinct state generated at 2026-12-25 03:59:35.
 Error: Action property HandlerNotRerun is violated.
 Error: The behavior up to this point is:
 State 1: <Initial predicate>
@@ -25,7 +23,7 @@ State 1: <Initial predicate>
   <<"a", "handler">> :> "none" @@
   <<"b", "task">> :> "none" )
 
-State 2: <NodeFails("a") line 120, col 5 to line 124, col 82 of module LangGraphCheckpoint>
+State 2: <NodeFails line 120, col 5 to line 124, col 82 of module LangGraphCheckpoint>
 /\ seen = "none"
 /\ runs = [a |-> 0, b |-> 0]
 /\ flaked = {}
@@ -39,7 +37,7 @@ State 2: <NodeFails("a") line 120, col 5 to line 124, col 82 of module LangGraph
   <<"a", "handler">> :> "none" @@
   <<"b", "task">> :> "none" )
 
-State 3: <HandlerRuns("a") line 141, col 5 to line 153, col 75 of module LangGraphCheckpoint>
+State 3: <HandlerRuns line 141, col 5 to line 153, col 75 of module LangGraphCheckpoint>
 /\ seen = "none"
 /\ runs = [a |-> 0, b |-> 0]
 /\ flaked = {}
@@ -53,7 +51,7 @@ State 3: <HandlerRuns("a") line 141, col 5 to line 153, col 75 of module LangGra
   <<"a", "handler">> :> "submitted" @@
   <<"b", "task">> :> "none" )
 
-State 4: <NodeRaises("b") line 111, col 5 to line 115, col 78 of module LangGraphCheckpoint>
+State 4: <NodeRaises line 111, col 5 to line 115, col 78 of module LangGraphCheckpoint>
 /\ seen = "none"
 /\ runs = [a |-> 0, b |-> 0]
 /\ flaked = {"b"}
@@ -67,7 +65,7 @@ State 4: <NodeRaises("b") line 111, col 5 to line 115, col 78 of module LangGrap
   <<"a", "handler">> :> "submitted" @@
   <<"b", "task">> :> "none" )
 
-State 5: <WriteFails(<<"a", "task">>) line 183, col 5 to line 187, col 73 of module LangGraphCheckpoint>
+State 5: <WriteFails line 183, col 5 to line 187, col 73 of module LangGraphCheckpoint>
 /\ seen = "none"
 /\ runs = [a |-> 0, b |-> 0]
 /\ flaked = {"b"}
@@ -81,7 +79,7 @@ State 5: <WriteFails(<<"a", "task">>) line 183, col 5 to line 187, col 73 of mod
   <<"a", "handler">> :> "submitted" @@
   <<"b", "task">> :> "none" )
 
-State 6: <WriteDurable(<<"a", "handler">>) line 178, col 5 to line 180, col 86 of module LangGraphCheckpoint>
+State 6: <WriteDurable line 178, col 5 to line 180, col 86 of module LangGraphCheckpoint>
 /\ seen = "none"
 /\ runs = [a |-> 0, b |-> 0]
 /\ flaked = {"b"}
@@ -137,7 +135,7 @@ State 9: <Resume line 273, col 5 to line 280, col 68 of module LangGraphCheckpoi
   <<"a", "handler">> :> "durable" @@
   <<"b", "task">> :> "none" )
 
-State 10: <NodeFails("a") line 120, col 5 to line 124, col 82 of module LangGraphCheckpoint>
+State 10: <NodeFails line 120, col 5 to line 124, col 82 of module LangGraphCheckpoint>
 /\ seen = "none"
 /\ runs = [a |-> 0, b |-> 0]
 /\ flaked = {"b"}
@@ -151,7 +149,7 @@ State 10: <NodeFails("a") line 120, col 5 to line 124, col 82 of module LangGrap
   <<"a", "handler">> :> "durable" @@
   <<"b", "task">> :> "none" )
 
-State 11: <HandlerRuns("a") line 141, col 5 to line 153, col 75 of module LangGraphCheckpoint>
+State 11: <HandlerRuns line 141, col 5 to line 153, col 75 of module LangGraphCheckpoint>
 /\ seen = "none"
 /\ runs = [a |-> 0, b |-> 0]
 /\ flaked = {"b"}
@@ -167,5 +165,6 @@ State 11: <HandlerRuns("a") line 141, col 5 to line 153, col 75 of module LangGr
 
 207 states generated, 119 distinct states found, 27 states left on queue.
 The depth of the complete state graph search is 11.
-Finished in 01s at (2026-12-20 17:49:23)
+The average outdegree of the complete state graph is 1 (minimum is 0, the maximum 6 and the 95th percentile is 4).
+Finished in 00s at (2026-12-25 03:59:35)
 tlc exit code: 13
