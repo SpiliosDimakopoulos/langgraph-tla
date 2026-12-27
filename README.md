@@ -1,25 +1,47 @@
 # langgraph-tla
 
-LangGraph saves an agent's progress so that it can continue after a crash. This repository looks
-for the cases where that goes wrong. It has a TLA+ model of one step (node writes, the checkpoint,
-resume), and pytest files that replay the model's counterexamples on the real library.
+What happens to a LangGraph agent when saving its progress fails? On `langgraph` 1.3.6, the latest
+release when this was written, three things can go wrong:
 
-It led to three reports of behaviour nobody had reported before:
+| What you see | When | Report |
+|---|---|---|
+| The run looks finished but still has nodes to run: `get_state().next` is `()` | a checkpoint `put` failed and the call raised | [#10248][10248] |
+| Your `error_handler` runs, although the record of the error was never saved | a node failed and saving its error failed too (`invoke`, `durability="sync"`) | [#10246][10246] |
+| You are told about one error, not that a finished node's output was lost; that node runs again on resume | one node raised, and saving another node's output failed | [#10249][10249] |
 
-- the error handler runs even though saving the error failed ([#10246][10246])
-- a thread that still has work to do says it is finished ([#10248][10248])
-- a failed save never reaches the caller ([#10249][10249])
+If your code decides that a thread is done with `not state.next`, check `state.tasks` as well. In
+the first case above it still holds the unfinished step; on a finished thread it is empty:
 
-Other users have reproduced them. The maintainers have not answered yet.
+```python
+state = graph.get_state(config)
+done = not state.next and not state.tasks
+```
+
+Each row has a script that needs only `langgraph` (`fuzz/findings/`):
+
+```
+pip install langgraph==1.3.6
+python fuzz/findings/01_next_empty_on_unfinished_thread.py
+```
+
+Other users have reproduced all three. As of 27 December 2026 the maintainers had not answered.
+
+**Writing a checkpointer?** `validate_recovery` checks what it does when a save crashes, fails or is
+sent twice. It has found defects in the DynamoDB, Valkey and Redis savers (item 5 below).
+
+The cases come from a TLA+ model of one step (node writes, the checkpoint, resume), whose
+counterexamples run as pytest on the real library, and from a fuzzer over generated graphs. The
+faults are injected; how often a real store fails this way is not measured here.
 
 Related work: [Resume Means Resume](https://arxiv.org/abs/2608.03836) defines what resuming should
 mean and measures five agent frameworks against it. This repository is narrower: LangGraph only,
 and mostly what happens when a save fails.
 
-Pinned to
-`langgraph==1.3.5` and `langgraph-checkpoint==4.4.1` (`requirements.txt`).
+Pinned to `langgraph==1.3.6` and `langgraph-checkpoint==4.4.2` (`requirements.txt`). The tests and
+the crash-point table give the same results on 1.3.5 and 4.4.1, where this work was first done, and
+the source files cited below did not change between the two. "1.3.5" in the text below holds for both.
 
-It covers three persistence bugs, [#8039][8039], [#8115][8115] and [#9002][9002]: which order of
+It also covers three persistence bugs that others reported, [#8039][8039], [#8115][8115] and [#9002][9002]: which order of
 events is enough for each, and what the proposed fixes do on 1.3.5. Two tools grew out of it:
 crash-consistency checks any checkpoint saver can run (`recovery/`), and a differential fuzzer
 over generated graphs (`fuzz/`).
