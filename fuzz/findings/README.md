@@ -1,6 +1,7 @@
 # Findings
 
-langgraph 1.3.5, langgraph-checkpoint 4.4.1, langgraph-checkpoint-sqlite 3.2.0. Each script needs
+langgraph 1.3.5, langgraph-checkpoint 4.4.1, langgraph-checkpoint-sqlite 3.2.0; same output on
+langgraph 1.3.6 with langgraph-checkpoint 4.4.2. Each script needs
 only langgraph and prints what the `.txt` next to it holds (`tests/test_fuzz.py` checks it). All
 five gave identical output in 20 of 20 runs. Line numbers are in `site-packages/langgraph/pregel/`.
 

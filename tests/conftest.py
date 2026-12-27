@@ -3,7 +3,7 @@ import importlib.metadata
 
 import pytest
 
-PINNED = "1.3.5"
+PINNED = "1.3.6"
 
 
 @pytest.fixture(autouse=True)
