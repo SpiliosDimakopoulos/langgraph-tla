@@ -16,6 +16,7 @@ from typing import Annotated
 from langchain_core.runnables import RunnableConfig
 from typing_extensions import TypedDict
 
+from langgraph._internal._constants import ERROR_SOURCE_NODE
 from langgraph.graph import END, START, StateGraph
 from langgraph.pregel import _loop
 
@@ -86,11 +87,16 @@ def handler_graph(calls, checkpointer):
 
     The issue needs a handler that has succeeded when b fails, so within one
     invocation: h runs after a's error writes are committed; b fails after
-    h's write is committed; and where a resume runs h without a (_loop.py
-    L936-955) next to a b that still has to succeed, h runs after b's write
-    is committed.
+    h's write is committed. A resume runs again what has no saved write, so
+    it may run h without a (_loop.py L936-955). There the order is a, b, h: b
+    waits for a's error writes and h for b's write, unless they are saved.
     """
     a_failed = threading.Event()
+
+    def saved_writes(config):
+        thread = {"configurable": {"thread_id": config["configurable"]["thread_id"]}}
+        saved = checkpointer.get_tuple(thread)
+        return saved.pending_writes if saved else []
 
     def a(state):
         calls["a"] += 1
@@ -101,19 +107,18 @@ def handler_graph(calls, checkpointer):
         if a_failed.is_set():
             a_failed.clear()
             wait_committed(checkpointer, "a")
-        elif calls["b"]:
-            thread = {"configurable": {"thread_id": config["configurable"]["thread_id"]}}
-            saved = checkpointer.get_tuple(thread).pending_writes
-            if not any(value == ["b ok"] for _, _, value in saved):
-                wait_committed(checkpointer, "b")
+        if calls["b"] and not any(value == ["b ok"] for _, _, value in saved_writes(config)):
+            wait_committed(checkpointer, "b")
         calls["h"] += 1
         return {"log": [f"h#{calls['h']}"]}
 
-    def b(state):
+    def b(state, config: RunnableConfig):
         if calls["b"] == 0:
             wait_committed(checkpointer, "__error_handler__a")
             calls["b"] += 1
             raise TransientFailure("b transient failure")
+        if not any(channel == ERROR_SOURCE_NODE for _, channel, _ in saved_writes(config)):
+            wait_committed(checkpointer, "a")
         calls["b"] += 1
         return {"log": ["b ok"]}
 
