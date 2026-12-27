@@ -20,7 +20,7 @@ done = not state.next and not state.tasks
 Each row has a script that needs only `langgraph` (`fuzz/findings/`):
 
 ```
-pip install langgraph==1.3.6
+pip install langgraph==1.3.6 langgraph-checkpoint==4.4.2
 python fuzz/findings/01_next_empty_on_unfinished_thread.py
 ```
 
