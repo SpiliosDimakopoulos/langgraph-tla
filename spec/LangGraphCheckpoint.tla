@@ -291,19 +291,19 @@ Next ==
     \/ Crash \/ Resume
     \/ Finished /\ UNCHANGED vars
 
-\* Fairness on the whole step relation: the process, the executor and a
-\* caller that retries all keep going. Crash and WriteFails are in Next but
-\* are never the only step enabled, so they stay optional.
+\* Weak fairness of Next only rules out stopping while a step is enabled; it
+\* is not fairness for the process, the executor and the caller one by one.
+\* Crash and WriteFails are never the only step enabled, so they stay optional.
 Spec == Init /\ [][Next]_vars /\ WF_vars(Next)
 
 ---------------------------------------------------------------------------
 (* Properties                                                              *)
 
 \* The checkpoint after the step is not put while a write of the step is
-\* still in flight (put is one step here, call and landing together). This
-\* is an ordering inside the process: a crash in that window leaves the
-\* same durable state as a crash before PutBegin, so no invariant over
-\* durable state can tell the two apart in a one-step model. Issue #8039.
+\* still in flight (put is one step here, call and landing together). The
+\* invariant ckpt = "after" => ~InFlight says the same in this model: PutDone
+\* leaves wr alone and nothing is submitted after it. Written as an action
+\* property because the order is what the code should keep. Issue #8039.
 PutWaitsForWrites ==
     [][ckpt' # ckpt => ~InFlight]_vars
 
@@ -315,9 +315,9 @@ NoCheckpointPastFailedWrite == ckpt = "after" => ~SomeFailed
 WriteFailureReported ==
     status \in {"done", "erred"} /\ SomeFailed => seen = "write"
 
-\* The naive property, for node side effects. A crash between the side
-\* effect and its write breaks it for every setting of the switches:
-\* execution is at-least-once.
+\* The naive property, for node side effects; only the "at most once" half
+\* is stated. A crash between the side effect and its write breaks it for
+\* every setting of the switches.
 ExactlyOnce == \A n \in Nodes : runs[n] <= 1
 
 \* A handler whose output is saved does not run again. Issue #9002.
