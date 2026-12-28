@@ -80,7 +80,8 @@ The three bugs and their repros are other people's (see Credits). New here:
    [#9992][9992]), on 1.3.5. It removes the early put (`8039_fix`, `tests/test_fixed_8039_*.py`).
    A failed write then fails the save: the next checkpoint is not saved and the retry runs the node again, where
    unpatched 1.3.5 saves the step and raises at the end (`8039_fix_rerun`,
-   `notes/fix8055_write_failure.txt`). The dropped write error below stays
+   `notes/fix8055_write_failure.txt`). The write-failure tests cover `invoke` and `ainvoke`, `sync`
+   and `async`. The dropped write error below stays
    (`dropped_write_error_fix8055`, same note).
 2. **[#9034][9034] and write failures.** It stops the handler re-run on resume (`9002_fix`,
    `tests/test_fixed_9002.py`). If the error-marker write fails and a sibling node raises, the
@@ -90,8 +91,9 @@ The three bugs and their repros are other people's (see Credits). New here:
    - `tests/test_repro_10246_write_failure.py`, filed as [#10246][10246]: with `durability="sync"`, the marker write
      of a failed node fails, its `error_handler` runs anyway and the step is saved. Under
      `ainvoke` the write error is raised before the handler. With more than one task in the step
-     the handler is scheduled before the failed task is committed, so raising in that wait
-     changes nothing (`tests/test_repro_10246_before_commit.py`).
+     the handler can be scheduled before the failed task is committed (a race: 200 of 200 runs
+     here, 17 of 30 on surlymochan's machine), and then raising in that wait changes nothing
+     (`tests/test_repro_10246_before_commit.py`).
    - `tests/test_candidate_dropped_write_error.py`, filed as [#10249][10249]: one node succeeds, another raises in the same
      step, and saving the first node's output fails. The caller gets only the node error and the
      first node runs again on resume, in all three durability modes.
@@ -209,6 +211,8 @@ is not TLC's shortest trace, the lost write is the same.
   has one task; the rows next to them show the rest.
 - `DrainRaises = FALSE` is my reading of #8055's June base. That base was not run, so
   `8039_oldbase*` and `terminates_oldbase` are model only.
+- `notes/proposed_fixes.md`: the fixes others proposed for #8039, #10246, #10248 and #10249, run
+  against the repros here.
 - `notes/evidence/` has issue repros re-run on 1.3.5 with their output (#9002, #9397, #9748,
   #9749). Recorded output goes through `tools/scrub.py`, which removes local paths.
 

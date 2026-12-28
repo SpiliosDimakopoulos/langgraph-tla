@@ -7,8 +7,10 @@
 # is a broken run and this script exits 1. A run past 1e6 distinct states or
 # 300 s is stopped: such a model belongs on a bigger machine.
 cfg=$1; out=$2
+set -o pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 cd "$root" || exit 1
+test "$cfg" -ef "spec/$(basename "$cfg")" || { echo "$cfg is not a cfg in spec/" >&2; exit 1; }
 PY=python
 for venv in .venv/bin/python .venv/Scripts/python; do
   if test -x "$venv"; then PY=$venv; fi
@@ -34,7 +36,8 @@ while kill -0 "$PID" 2>/dev/null; do
   fi
 done
 wait "$PID"; rc=$?
-{ cat "$raw"; [ -n "$stopped" ] && echo "$stopped"; echo "tlc exit code: $rc"; } | "$PY" tools/scrub.py > "$out"
+{ cat "$raw" || exit 1; [ -n "$stopped" ] && echo "$stopped"; echo "tlc exit code: $rc"; } | "$PY" tools/scrub.py > "$out" \
+  || { echo "could not record $out" >&2; rm -f "$raw"; exit 1; }
 rm -f "$raw"
 [ -n "$stopped" ] && exit 1
 case $rc in 0|12|13) exit 0 ;; *) exit 1 ;; esac

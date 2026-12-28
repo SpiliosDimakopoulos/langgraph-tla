@@ -33,20 +33,28 @@ class _TrackAll:
 
 @contextlib.contextmanager
 def append_all_futures():
-    cls = _loop.SyncPregelLoop
-    orig_enter = cls.__enter__
+    sync, async_ = _loop.SyncPregelLoop, _loop.AsyncPregelLoop
+    orig_enter, orig_aenter = sync.__enter__, async_.__aenter__
+
+    def track(loop):
+        loop._track_all = _TrackAll(loop, loop.submit)
+        loop.submit = loop._track_all.submit
 
     def __enter__(self):
         out = orig_enter(self)
-        self._track_all = _TrackAll(self, self.submit)
-        self.submit = self._track_all.submit
+        track(self)
         return out
 
-    cls.__enter__ = __enter__
+    async def __aenter__(self):
+        out = await orig_aenter(self)
+        track(self)
+        return out
+
+    sync.__enter__, async_.__aenter__ = __enter__, __aenter__
     try:
         yield
     finally:
-        cls.__enter__ = orig_enter
+        sync.__enter__, async_.__aenter__ = orig_enter, orig_aenter
 
 
 @contextlib.contextmanager

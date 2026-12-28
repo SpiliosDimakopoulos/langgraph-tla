@@ -39,11 +39,14 @@ def build(calls, saver):
 
 
 def chain(e):
-    out = []
-    while e is not None:
-        out.append(type(e).__name__)
-        e = e.__cause__ or e.__context__
-    return out
+    """Every exception reachable from e, by cause and by context; a cycle ends the walk."""
+    seen, todo = {}, [e]
+    while todo:
+        e = todo.pop()
+        if e is not None and id(e) not in seen:
+            seen[id(e)] = e
+            todo += [e.__cause__, e.__context__]
+    return [type(x).__name__ for x in seen.values()]
 
 
 @pytest.mark.parametrize("mode", ["sync", "async", "exit"])
