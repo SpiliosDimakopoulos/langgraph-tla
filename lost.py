@@ -63,12 +63,16 @@ def looks_finished():
     g.add_edge("plan", "pay")
     g.add_edge("pay", "notify")
     g.add_edge("notify", END)
-    graph = g.compile(checkpointer=Store("put", lambda m: m.get("step") == 1))
+    store = Store("put", lambda m: m.get("step") == 1)
+    graph = g.compile(checkpointer=store)
     print("  plan -> pay -> notify; saving the checkpoint after plan fails")
     print("  raised:", call(graph, {"log": []}))
     state = graph.get_state(CFG)
     print("  nodes that ran:", ran, "| get_state().next:", state.next)
-    return ran == ["plan"] and state.next == ()
+    print("  get_state().tasks:", [t.name for t in state.tasks])
+    call(graph, None)
+    print("  nodes that ran after a resume:", ran)
+    return store.failed and state.next == () and bool(state.tasks) and ran == ["plan", "pay", "notify"]
 
 
 def handler_without_record():
@@ -93,8 +97,9 @@ def handler_without_record():
     graph = g.compile(checkpointer=store)
     print("  pay raises and has an error_handler; saving the record of its error fails")
     print("  raised:", call(graph, {"log": []}))
-    print("  ran:", ran)
-    return store.failed and "handler" in ran
+    saved = graph.get_state(CFG).values.get("log")
+    print("  ran:", ran, "| saved state:", saved)
+    return store.failed and ran == ["pay", "handler"] and saved == ["handled"]
 
 
 def output_lost():
@@ -120,9 +125,10 @@ def output_lost():
     print("  pay and notify run in the same step; notify raises, and saving pay's output fails")
     first = call(graph, {"log": []})
     print("  raised:", first)
+    failed, before = store.failed, ran.count("pay")
     call(graph, None)
-    print("  pay ran", ran.count("pay"), "times after a resume")
-    return store.failed and "OSError" not in first and ran.count("pay") == 2
+    print("  pay ran", before, "time before the resume,", ran.count("pay"), "times after it")
+    return failed and "mail server down" in first and "OSError" not in first and (before, ran.count("pay")) == (1, 2)
 
 
 CASES = (

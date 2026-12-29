@@ -15,8 +15,8 @@ uv run https://raw.githubusercontent.com/SpiliosDimakopoulos/langgraph-tla/main/
 | **The record of an error.** Your `error_handler` runs and its result is saved, although saving the error itself failed. | a node failed and so did the save of its error (`invoke`, `durability="sync"`) | [#10246][10246] | 1.2.0 (first with `error_handler`) to 1.3.6, and main |
 | **A finished node's output.** The node runs again on resume, side effects included, and the exception you get is about another node. | one node raised, and saving the output of another in the same step failed | [#10249][10249] | 0.6.0 to 1.3.6, and main |
 
-"Versions" is what `lost.py` printed on 12 releases in that range and on main at `50690188`
-(29 December 2026). Without uv: `pip install langgraph`, download [`lost.py`](lost.py), `python lost.py`.
+"Versions" is a sample: `lost.py` with `durability="sync"` on 12 releases from 0.6.0 to 1.3.6 and on
+main at `50690188` (29 December 2026). Without uv: `pip install langgraph`, download [`lost.py`](lost.py), `python lost.py`.
 The script makes one save fail on purpose; how often a real store fails this way is not measured here.
 
 **What you can do today.** If your code decides that a thread is done with `not state.next`, check
