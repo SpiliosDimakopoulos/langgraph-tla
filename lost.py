@@ -8,6 +8,7 @@ In each case one store call raises OSError, once; all others work. The last line
 says whether this version still does it.
 """
 import operator
+import threading
 from importlib.metadata import version
 from inspect import signature
 from typing import Annotated
@@ -27,11 +28,15 @@ class Store(InMemorySaver):
 
     def __init__(self, method, when):
         super().__init__()
-        self.method, self.when, self.failed = method, when, False
+        self.method, self.when, self.fault = method, when, threading.Event()
+
+    @property
+    def failed(self):
+        return self.fault.is_set()
 
     def check(self, method, arg):
         if method == self.method and not self.failed and self.when(arg):
-            self.failed = True
+            self.fault.set()
             raise OSError("store unavailable")
 
     def put(self, config, checkpoint, metadata, new_versions):
@@ -110,6 +115,7 @@ def output_lost():
         return {"log": ["paid"]}
 
     def notify(state):
+        store.fault.wait(5)  # raise only after the save of pay's output was tried
         ran.append("notify")
         if ran.count("notify") == 1:
             raise ValueError("mail server down")
