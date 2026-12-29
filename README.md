@@ -1,37 +1,40 @@
 # langgraph-tla
 
-What happens to a LangGraph agent when saving its progress fails? On `langgraph` 1.3.6, the latest
-release when this was written, three things can go wrong:
+If your LangGraph agent uses a checkpointer and one save fails, you can lose more than that save, and
+the exception does not tell you. Three ways, all still there in `langgraph` 1.3.6, the newest release
+on 30 December 2026. To see them on the version you would install today (with
+[uv](https://docs.astral.sh/uv/); no clone, API key or database needed):
 
-| What you see | When | Report |
-|---|---|---|
-| The run looks finished but still has nodes to run: `get_state().next` is `()` | a checkpoint `put` failed and the call raised | [#10248][10248] |
-| Your `error_handler` runs, although the record of the error was never saved | a node failed and saving its error failed too (`invoke`, `durability="sync"`) | [#10246][10246] |
-| You are told about one error, not that a finished node's output was lost; that node runs again on resume | one node raised, and saving another node's output failed | [#10249][10249] |
+```
+uv run https://raw.githubusercontent.com/SpiliosDimakopoulos/langgraph-tla/main/lost.py
+```
 
-If your code decides that a thread is done with `not state.next`, check `state.tasks` as well. In
-the first case above it still holds the unfinished step; on a finished thread it is empty:
+| What you can lose | When it happens | Issue | Versions |
+|---|---|---|---|
+| **The rest of the run.** The thread looks finished, `get_state().next` is `()`, but nodes are left. A loop that resumes while `state.next` skips it. | saving a checkpoint failed | [#10248][10248] | 0.6.0 to 1.3.6, and main |
+| **The record of an error.** Your `error_handler` runs and its result is saved, although saving the error itself failed. | a node failed and so did the save of its error (`invoke`, `durability="sync"`) | [#10246][10246] | 1.2.0 (first with `error_handler`) to 1.3.6, and main |
+| **A finished node's output.** The node runs again on resume, side effects included, and the exception you get is about another node. | one node raised, and saving the output of another in the same step failed | [#10249][10249] | 0.6.0 to 1.3.6, and main |
+
+"Versions" is what `lost.py` printed on 12 releases in that range and on main at `50690188`
+(29 December 2026). Without uv: `pip install langgraph`, download [`lost.py`](lost.py), `python lost.py`.
+The script makes one save fail on purpose; how often a real store fails this way is not measured here.
+
+**What you can do today.** If your code decides that a thread is done with `not state.next`, check
+`state.tasks` as well. In the first case it still holds the unfinished step; on a finished thread it
+is empty:
 
 ```python
 state = graph.get_state(config)
 done = not state.next and not state.tasks
 ```
 
-Each row has a script that needs only `langgraph` (`fuzz/findings/`):
-
-```
-pip install langgraph==1.3.6 langgraph-checkpoint==4.4.2
-python fuzz/findings/01_next_empty_on_unfinished_thread.py
-```
-
-Other users have reproduced all three. As of 27 December 2026 the maintainers had not answered.
+Other users have reproduced all three. None is fixed in a release as of 30 December 2026.
 
 **Writing a checkpointer?** `validate_recovery` checks what it does when a save crashes, fails or is
 sent twice. It has found defects in the DynamoDB, Valkey and Redis savers (item 5 below).
 
 The cases come from a TLA+ model of one step (node writes, the checkpoint, resume), whose
-counterexamples run as pytest on the real library, and from a fuzzer over generated graphs. The
-faults are injected; how often a real store fails this way is not measured here.
+counterexamples run as pytest on the real library, and from a fuzzer over generated graphs.
 
 Related work: [Resume Means Resume](https://arxiv.org/abs/2608.03836) defines what resuming should
 mean and measures five agent frameworks against it. This repository is narrower: LangGraph only,
