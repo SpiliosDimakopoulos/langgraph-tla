@@ -1,0 +1,35 @@
+== trace
+1 Init agrees
+2 RunNode a agrees
+3 NodeRaises b agrees
+4 WriteFails ['a', 'task'] agrees
+5 StepStops agrees
+6 StepErrs agrees
+compared after every step: status, ts, wr, ckpt, seen, runs, writeFailed
+not compared: flaked (bookkeeping of the model; that b raised is compared in ts)
+not compared: crashed (no crash in this trace, and the script cannot make one)
+not compared: hruns (no node here has an error handler)
+not in the model: the save of the ERROR write of b
+REPRODUCED: the caller got RuntimeError('b failed')
+== nofault
+1 Init agrees
+2 RunNode a agrees
+3 NodeRaises b agrees
+4 WriteFails ['a', 'task'] differs
+DIVERGED at step 4: wr model={'<<"a", "task">>': 'failed', '<<"b", "task">>': 'none'} library={'<<"a", "task">>': 'durable', '<<"b", "task">>': 'none'}, writeFailed model=True library=False
+== nospec
+1 Init agrees
+2 RunNode a agrees
+3 NodeRaises b agrees
+4 WriteFails ['a', 'task'] agrees
+5 StepStops agrees
+6 StepErrs differs
+DIVERGED at step 6: seen model=write library=node
+== chained
+1 Init agrees
+2 RunNode a agrees
+3 NodeRaises b agrees
+4 WriteFails ['a', 'task'] agrees
+5 StepStops agrees
+6 StepErrs differs
+DIVERGED at step 6: seen model=node library=write

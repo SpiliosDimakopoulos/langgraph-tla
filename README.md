@@ -163,6 +163,22 @@ Not modelled: more than one step, subgraphs, interrupts, `Send`, `@task`, retry 
 failing `put`, `ainvoke`, the `async` and `exit` durability modes (those two are in the
 crash-point table only).
 
+## Replaying a trace
+
+`python replay/replay.py` takes the counterexample of `dropped_write_error`, as TLC wrote it in JSON
+(`replay/dropped_write_error.json`), makes langgraph 1.3.6 take its five steps, and compares seven of
+the ten variables at the start and after every step. `status`, `seen` and `ckpt` are read from langgraph
+and its saver; `runs`, `ts`, `wr` and `writeFailed` are recorded by the nodes and the saver of the script.
+The script prints the three it does not compare: `flaked`, `crashed` and `hruns`. It controls the timing to force
+the order of the trace: it holds both nodes, the save, and the caller's thread at two private functions
+of langgraph. So it shows that langgraph can take these steps and that the caller then gets only the
+node's error. It does not show that the steps come in this order by themselves, or that langgraph follows
+the model in general; it is one trace, `invoke` with `durability="sync"` on `InMemorySaver`. Three controls must
+diverge: `nofault` (the save succeeds), `nospec` (the trace claims the caller sees the write error)
+and `chained` (langgraph patched to chain that error). The other tests are written by hand, not
+generated from traces. To write the JSON again, run TLC 1.8.0 with `-dumpTrace json <file>`; the
+1.7.4 jar pinned here does not have that option.
+
 ## TLC results
 
 From `results/tlc_<cfg>.out`. 13 cfgs end in a violation, 10 in no error. States are distinct
