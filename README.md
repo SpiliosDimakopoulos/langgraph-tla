@@ -167,8 +167,8 @@ crash-point table only).
 
 `python replay/replay.py` takes the counterexample of `dropped_write_error`, as TLC wrote it in JSON
 (`replay/dropped_write_error.json`), makes langgraph 1.3.6 take its five steps, and compares seven of
-the ten variables at the start and after every step. `status`, `seen` and `ckpt` are read from langgraph
-and its saver; `runs`, `ts`, `wr` and `writeFailed` are recorded by the nodes and the saver of the script.
+the ten variables at the start and after every step. `status`, `seen`, `ckpt`, `wr` and `writeFailed` are read from
+langgraph, its futures and its saver; `runs` and `ts` are recorded by the nodes of the script.
 The script prints the three it does not compare: `flaked`, `crashed` and `hruns`. It controls the timing to force
 the order of the trace: it holds both nodes, the save, and the caller's thread at two private functions
 of langgraph. So it shows that langgraph can take these steps and that the caller then gets only the

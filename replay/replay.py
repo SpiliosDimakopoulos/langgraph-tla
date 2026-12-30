@@ -7,9 +7,10 @@
     --delay 100                        wait 100 ms before every reading of the state
 
 The script forces the order of the trace. It holds node a, node b, the save of a's output, the
-caller's thread where the runner decides to stop, and the same thread where it enters
-BackgroundExecutor.__exit__. Each is let go by the action that needs it. Two of these holds wrap
-private functions of langgraph; the wrappers only wait and record. So a pass says that langgraph
+caller's thread before the runner looks whether to stop, and the same thread where it enters
+BackgroundExecutor.__exit__. Each is let go by the action that needs it. The last two holds wrap
+private functions of langgraph, and a third wrapper keeps the futures of the saves; except in
+the chained control, they only wait and record. So a pass says that langgraph
 can take these steps and ends as the model says, not that it takes them in this order by itself:
 left alone, the runner may stop before the save has failed.
 """
@@ -19,6 +20,8 @@ import operator
 import sys
 import threading
 import time
+from concurrent import futures
+from importlib.metadata import version
 from pathlib import Path
 from typing import Annotated, TypedDict
 
@@ -40,30 +43,25 @@ class State(TypedDict):
 
 
 class Saver(InMemorySaver):
-    """Records the save of each node's output, and holds a's until the trace says how it ends."""
+    """Holds the save of a's output until the trace says how it ends."""
 
     def __init__(self):
         super().__init__()
-        self.submitted, self.gate, self.ended = threading.Event(), threading.Event(), threading.Event()
-        self.refuse, self.saves, self.error_saves = False, {}, []
+        self.gate, self.refuse, self.error_saves = threading.Event(), False, []
 
     def put_writes(self, config, writes, task_id, task_path=""):
         node = task_path.split(", ")[-1]
-        if all(channel.startswith("__") for channel, _ in writes):
+        if is_error(writes):
             self.error_saves.append(node)  # the spec leaves out the ERROR write of a node like b
-            return super().put_writes(config, writes, task_id, task_path)
-        self.saves[node] = "submitted"
-        if node == "a":
-            self.submitted.set()
-            self.gate.wait(WAIT)
+        elif node == "a":
+            self.gate.wait()
             if self.refuse:
-                self.saves[node] = "failed"
-                self.ended.set()
                 raise OSError("save refused")
         super().put_writes(config, writes, task_id, task_path)
-        self.saves[node] = "durable"
-        if node == "a":
-            self.ended.set()
+
+
+def is_error(writes):
+    return all(channel.startswith("__") for channel, _ in writes)
 
 
 class Library:
@@ -72,12 +70,13 @@ class Library:
     def __init__(self, fault=True, chained=False):
         self.fault, self.chained = fault, chained
         self.saver, self.error = Saver(), None
+        self.saves, self.submitted = {}, threading.Event()  # langgraph's futures, by node
         self.entered = {n: threading.Event() for n in "ab"}
         self.go = {n: threading.Event() for n in "ab"}
         self.left = {n: threading.Event() for n in "ab"}
         self.runs = {"a": 0, "b": 0}
         self.ts = {"a": "todo", "b": "todo"}
-        self.stop_decided, self.stop_gate = threading.Event(), threading.Event()
+        self.stop_reached, self.stop_gate = threading.Event(), threading.Event()
         self.exit_entered, self.exit_gate = threading.Event(), threading.Event()
         g = StateGraph(State)
         for n in "ab":
@@ -90,7 +89,7 @@ class Library:
     def node(self, n):
         def run(state):
             self.entered[n].set()
-            self.go[n].wait(WAIT)
+            self.go[n].wait()
             try:
                 if n == "b":
                     self.ts[n] = "raised"
@@ -109,31 +108,38 @@ class Library:
             self.error = e
 
     def __enter__(self):
-        self.originals = _runner._should_stop_others, _executor.BackgroundExecutor.__exit__
-        should_stop, leave = self.originals
+        executor_class = _executor.BackgroundExecutor
+        self.originals = _runner._should_stop_others, executor_class.__exit__, executor_class.submit
+        should_stop, leave, submit = self.originals
 
         def held_should_stop(done, **kwargs):
-            stop = should_stop(done, **kwargs)
-            if stop and threading.current_thread() is self.caller:
-                self.stop_decided.set()
-                self.stop_gate.wait(WAIT)
-            return stop
+            failed = any(not f.cancelled() and f.exception() for f in done)
+            if failed and threading.current_thread() is self.caller:
+                self.stop_reached.set()
+                self.stop_gate.wait()
+            return should_stop(done, **kwargs)
 
         def held_exit(executor, exc_type, exc, tb):
             if exc is None or threading.current_thread() is not self.caller:
                 return leave(executor, exc_type, exc, tb)
             self.exit_entered.set()
-            self.exit_gate.wait(WAIT)
-            futures = list(executor.tasks)
+            self.exit_gate.wait()
             result = leave(executor, exc_type, exc, tb)
             if self.chained:
-                for f in futures:
-                    if not f.cancelled() and isinstance(f.exception(), OSError):
-                        exc.__cause__ = f.exception()
+                exc.__cause__ = self.saves["a"].exception()
             return result
 
+        def kept_submit(executor, fn, *args, **kwargs):
+            future = submit(executor, fn, *args, **kwargs)
+            if getattr(fn, "__func__", None) is Saver.put_writes and not is_error(args[1]):
+                node = args[3].split(", ")[-1]
+                self.saves[node] = future
+                if node == "a":
+                    self.submitted.set()
+            return future
+
         _runner._should_stop_others = held_should_stop
-        _executor.BackgroundExecutor.__exit__ = held_exit
+        executor_class.__exit__, executor_class.submit = held_exit, kept_submit
         self.caller.start()
         return self
 
@@ -141,7 +147,8 @@ class Library:
         for gate in (*self.go.values(), self.saver.gate, self.stop_gate, self.exit_gate):
             gate.set()
         self.caller.join(WAIT)
-        _runner._should_stop_others, _executor.BackgroundExecutor.__exit__ = self.originals
+        executor_class = _executor.BackgroundExecutor
+        _runner._should_stop_others, executor_class.__exit__, executor_class.submit = self.originals
 
     # Actions: each returns True once the library was seen to take the step.
 
@@ -150,7 +157,7 @@ class Library:
 
     def RunNode(self, n):
         self.go[n].set()
-        return self.left[n].wait(WAIT) and self.saver.submitted.wait(WAIT)
+        return self.left[n].wait(WAIT) and self.submitted.wait(WAIT)
 
     def NodeRaises(self, n):
         self.go[n].set()
@@ -161,10 +168,11 @@ class Library:
             return False
         self.saver.refuse = self.fault
         self.saver.gate.set()
-        return self.saver.ended.wait(WAIT)
+        futures.wait([self.saves["a"]], WAIT)
+        return self.saves["a"].done()
 
     def StepStops(self):
-        if not self.stop_decided.wait(WAIT):
+        if not self.stop_reached.wait(WAIT):
             return False
         self.stop_gate.set()
         return self.exit_entered.wait(WAIT)
@@ -175,7 +183,7 @@ class Library:
         return not self.caller.is_alive()
 
     def state(self):
-        saves = {n: self.saver.saves.get(n, "none") for n in "ab"}
+        saves = {n: self.save(n) for n in "ab"}
         if not self.caller.is_alive():
             status = "erred" if self.error else "done"
         else:
@@ -192,6 +200,14 @@ class Library:
             "writeFailed": "failed" in saves.values(),
         }
 
+    def save(self, n):
+        """How langgraph's own future for the save of n's output stands."""
+        if n not in self.saves:
+            return "none"
+        if not self.saves[n].done():
+            return "submitted"
+        return "failed" if self.saves[n].exception() else "durable"
+
     def seen(self):
         """Which error the caller can reach, by cause and context."""
         found, todo = [], [self.error]
@@ -200,7 +216,7 @@ class Library:
             if e is not None and not any(e is f for f in found):
                 found.append(e)
                 todo += [e.__cause__, e.__context__]
-        if any(isinstance(e, OSError) for e in found):
+        if "a" in self.saves and any(e is self.saves["a"].exception() for e in found):
             return "write"
         return "node" if any(isinstance(e, RuntimeError) for e in found) else "none"
 
@@ -208,6 +224,7 @@ class Library:
 def replay(mode="trace", delay=0):
     path = Path(__file__).parent / "dropped_write_error.json"
     trace = json.loads(path.read_text())["counterexample"]
+    print("langgraph", version("langgraph"))
     steps = [("Init", {}, *trace["state"][0])]
     steps += [(a["name"], a.get("context", {}), *after) for _, a, after in trace["action"]]
     if mode == "nospec":

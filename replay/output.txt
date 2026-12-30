@@ -1,4 +1,5 @@
 == trace
+langgraph 1.3.6
 1 Init agrees
 2 RunNode a agrees
 3 NodeRaises b agrees
@@ -12,12 +13,14 @@ not compared: hruns (no node here has an error handler)
 not in the model: the save of the ERROR write of b
 REPRODUCED: the caller got RuntimeError('b failed')
 == nofault
+langgraph 1.3.6
 1 Init agrees
 2 RunNode a agrees
 3 NodeRaises b agrees
 4 WriteFails ['a', 'task'] differs
 DIVERGED at step 4: wr model={'<<"a", "task">>': 'failed', '<<"b", "task">>': 'none'} library={'<<"a", "task">>': 'durable', '<<"b", "task">>': 'none'}, writeFailed model=True library=False
 == nospec
+langgraph 1.3.6
 1 Init agrees
 2 RunNode a agrees
 3 NodeRaises b agrees
@@ -26,6 +29,7 @@ DIVERGED at step 4: wr model={'<<"a", "task">>': 'failed', '<<"b", "task">>': 'n
 6 StepErrs differs
 DIVERGED at step 6: seen model=write library=node
 == chained
+langgraph 1.3.6
 1 Init agrees
 2 RunNode a agrees
 3 NodeRaises b agrees
